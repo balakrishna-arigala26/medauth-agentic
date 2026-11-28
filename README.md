@@ -6,7 +6,7 @@ MedAuth-Agentic explores how healthcare domain knowledge, structured healthcare 
 
 The project is being developed incrementally using **synthetic healthcare data only**.
 
-> **Current status:** Phase 1 is complete. Day 4 — synthetic FHIR R4 resource basics — is complete, with seven synthetic resource files and basic structural/reference checks. Day 5 — REST API fundamentals and FHIR search — is next. Full official FHIR R4 conformance validation has not yet been performed. Application features listed below are planned unless explicitly marked as implemented.
+> **Current status (28 November 2026)** — Phase 2 is complete through Day 7. The synthetic knee MRI case now has a typed summary, validated base FHIR R4 fixtures, a SQLite exercise, and an HL7 v2 and X12 walkthrough. The FHIR HTTP client was verified with mocked responses. Day 8 starts the cited evidence-review baseline. [Project roadmap](ROADMAP.md)
 
 ---
 
@@ -22,22 +22,24 @@ The project is being developed incrementally using **synthetic healthcare data o
 
 ---
 
-## 🧰 Planned Technology Stack
+## 🧰 Current and Planned Technology Stack
 
 | Technology | Intended purpose |
 |---|---|
 | **Python** | Core application development and type hints |
 | **FHIR R4** | Structured healthcare data representation and exchange |
-| **`fhir.resources`** | Python models for supported FHIR resources |
+| **`httpx`** | FHIR reads and search, tested with mocked HTTP responses |
+| **Python dataclasses** | Typed internal case summary with FHIR source references |
+| **`fhir.resources`** | Planned option for FHIR resource validation, subject to R4 compatibility |
 | **Pydantic v2** | Input validation and data normalization |
-| **SQLite / SQLAlchemy** | Local case persistence and metadata-only audit logging design |
+| **SQLite** | Local SQL exercise with the knee MRI summary. Workflow persistence and audit logging are planned. |
 | **Microsoft Presidio** | Demonstrate sensitive-information detection and redaction on synthetic text |
 | **Hybrid RAG** | Combine `rank-bm25` keyword search with `ChromaDB` vector retrieval |
 | **LangGraph** | Orchestrate workflow steps and human-review checkpoints |
 | **FastAPI** | Expose application functionality through REST API endpoints |
 | **Pytest** | Automated unit, retrieval, and API testing |
 
-**Status note:** This is the intended stack. A technology or feature should be considered implemented only after it has been added, validated, and tested in the repository.
+**Implemented for the local demo** — Python 3.12, dataclasses, `httpx`, pytest, and the SQLite practice database.
 
 ---
 
@@ -61,9 +63,10 @@ The project is being developed incrementally using **synthetic healthcare data o
 | Phase | Focus area | Status |
 |---|---|---|
 | **Phase 1** | Healthcare domain, privacy, terminology, and standards | **Completed — learning and documentation** |
-| **Phase 2** | FHIR resources, APIs, validation, normalization, and SQL | **In progress — Day 4 complete; Day 5 next** |
-| **Phase 3** | Retrieval-Augmented Generation (RAG) and retrieval evaluation | **Planned** |
-| **Phase 4** | Agentic workflow, testing, and project finalization | **Planned** |
+| **Phase 2** | FHIR resources, APIs, validation, SQL, and HL7 v2/X12 orientation | **Complete — Days 4–7** |
+| **Phase 3** | Retrieval-Augmented Generation (RAG) and retrieval evaluation | **Next — Day 8 evidence-review baseline** |
+| **Phase 4** | LangGraph workflow and human review | **Planned** |
+| **Phase 5** | API, persistence, quality, and delivery | **Planned** |
 
 
 ---
@@ -91,7 +94,45 @@ types and unique IDs are present, and local resource references resolve.
 **Validation scope:** These checks are introductory structural/reference checks.
 They do not establish full conformance with the official FHIR R4 specification.
 
-**Next learning milestone:** Day 5 — REST API fundamentals and FHIR search.
+---
+
+## Run the Day 6 knee MRI example
+
+From the repository root, use [uv](https://docs.astral.sh/uv/) with Python 3.12 or later.
+
+```bash
+uv sync --locked
+uv run --locked python -m medauth.fhir.case_summary
+uv run --locked python -m pytest -q
+```
+
+The demo loads case `SYN-AUTH-001` from the local fixtures and prints JSON. Each observed value carries a resource ID and field path. For example, `Knee MRI` comes from `ServiceRequest/service-request-demo-001` at `code.text`. The inline note comes from `DocumentReference/document-reference-demo-001` at `content[0].attachment.data`. The summary lists the absent service and condition codes under `missing_evidence`. Policy assessment will use this evidence in a later milestone.
+
+### Practice SQL with the same case
+
+From the repository root, create a temporary database and run the queries with Python's built-in SQLite shell.
+
+```bash
+practice_dir=$(mktemp -d)
+uv run --locked python scripts/seed_sql_practice.py "$practice_dir/case.db"
+uv run --locked python -m sqlite3 "$practice_dir/case.db" < docs/sql_practice.sql
+```
+
+The seed script reads the current typed summary into `cases` and `missing_evidence`. The case ID links the tables, and the composite primary key keeps each evidence flag unique per case. Rerunning the seed refreshes that case and its flags in one transaction.
+
+In [the SQL exercise](docs/sql_practice.sql), `SELECT` shows the stored case, `WHERE` and `ORDER BY` list its flags alphabetically, `GROUP BY` counts two flags, and `LEFT JOIN` attaches them to the `Knee MRI` row. Expect `condition_code` and `service_code`.
+
+### Validate the fixtures against FHIR R4
+
+Download `validator_cli.jar` from the HL7 Validator 6.9.12 release and set `FHIR_VALIDATOR_JAR` to its local path. Run the validator from the repository root. [HL7 Validator release](https://github.com/hapifhir/org.hl7.fhir.core/releases/tag/6.9.12)
+
+```bash
+java -jar "$FHIR_VALIDATOR_JAR" data/synthetic_fhir -version 4.0.1 -tx n/a
+```
+
+The validator loads the base R4 definitions and checks the instance structure, field types, cardinalities, and computable rules. `-tx n/a` disables the remote terminology service. The first run may need to fetch definition packages if they are absent from the local cache. A live FHIR-server smoke test is still pending. [FHIR R4 validation](https://hl7.org/fhir/R4/validation.html)
+
+All seven fixtures passed both the base R4 JSON Schema check and the HL7 CLI with **zero errors**. The CLI reported nine best-practice warnings for missing narratives and for the observation's optional performer and effective time. It also reported that the attachment's MIME type could not be checked without a terminology server. The CLI rejected the patient's `example.org` identifier namespace on the first run. The fixture now uses a stable synthetic `urn:uuid` namespace.
 
 ---
 
@@ -102,8 +143,9 @@ They do not establish full conformance with the official FHIR R4 specification.
 - [Synthetic prior-authorization scenario](docs/prior_authorization_scenario.md)
 - [Prior-authorization criteria checklist](docs/prior_authorization_criteria_checklist.md)
 - [Privacy and healthcare standards](docs/privacy_and_standards.md)
+- [Day 7 · HL7 v2 registration message and X12 transaction map](docs/hl7_v2_and_x12_walkthrough.md)
 
-These documents support the learning process and use fictional scenarios. Confirm that each linked file exists in the repository.
+These documents support the learning process and use fictional scenarios.
 
 ---
 
@@ -123,7 +165,7 @@ Sensitive-information detection and redaction tools can miss information. Redact
 
 ## 🧪 Current Limitations
 
-This is an educational portfolio project under development. The initial work has focused on healthcare concepts and documentation. The application, FHIR validation, hybrid retrieval pipeline, workflow orchestration, persistence, and API endpoints must be implemented and tested as the roadmap progresses.
+This is an educational portfolio project under development. The current runnable example is the synthetic FHIR case summary. Hybrid retrieval, workflow orchestration, persistence, and API endpoints remain planned.
 
 The project does not make binding coverage decisions, replace clinical judgment, guarantee prior-authorization approval, or guarantee payment of subsequent claims.
 

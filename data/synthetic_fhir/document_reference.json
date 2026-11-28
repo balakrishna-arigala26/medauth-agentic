@@ -15,5 +15,14 @@
       }
     ]
   },
-  "description": "Synthetic note supporting the imaging request"
+  "description": "Synthetic clinical summary submitted with the knee MRI request",
+  "content": [
+    {
+      "attachment": {
+        "contentType": "text/plain; charset=utf-8",
+        "title": "Synthetic knee MRI clinical summary",
+        "data": "U3ludGhldGljIGNsaW5pY2FsIHN1bW1hcnk6IFRoZSBwYXRpZW50IHJlcG9ydHMga25lZSBkaXNjb21mb3J0LiBBIGtuZWUgTVJJIHdhcyByZXF1ZXN0ZWQu"
+      }
+    }
+  ]
 }

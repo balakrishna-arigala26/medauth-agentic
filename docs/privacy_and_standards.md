@@ -92,6 +92,9 @@ events and information between systems.
 Examples include patient admission, discharge, transfer, and clinical
 observations.
 
+Read the four segments of a synthetic outpatient registration message in the
+[Day 7 HL7 v2 walkthrough](hl7_v2_and_x12_walkthrough.md#read-an-hl7-v251-registration-message).
+
 ### FHIR
 
 FHIR stands for Fast Healthcare Interoperability Resources.
@@ -142,6 +145,9 @@ electronic data interchange standards.
 | 278 | Healthcare services review, including prior authorization and referrals |
 | 837 | Healthcare claim submission |
 | 835 | Healthcare claim payment and remittance advice |
+
+The [Day 7 knee MRI transaction map](hl7_v2_and_x12_walkthrough.md#map-the-x12-business-transactions)
+shows who sends each transaction and the question it answers.
 
 A simplified workflow may include an eligibility inquiry and response,
 a service review when required, claim submission, and payment or remittance

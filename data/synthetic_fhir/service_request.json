@@ -4,7 +4,7 @@
   "status": "active",
   "intent": "order",
   "code": {
-    "text": "Synthetic example: knee imaging request"
+    "text": "Knee MRI"
   },
   "subject": {
     "reference": "Patient/patient-demo-001"

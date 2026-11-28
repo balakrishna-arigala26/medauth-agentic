@@ -3,7 +3,7 @@
   "id": "patient-demo-001",
   "identifier": [
     {
-      "system": "https://example.org/mrn",
+      "system": "urn:uuid:96f3b9ad-643e-5581-9d56-c07257bebc59",
       "value": "SYN-MRN-001"
     }
   ],
