@@ -6,7 +6,7 @@ MedAuth-Agentic explores how healthcare domain knowledge, structured healthcare 
 
 The project is being developed incrementally using **synthetic healthcare data only**.
 
-> **Current status (28 November 2026)** — Phase 2 is complete through Day 7. The synthetic knee MRI case now has a typed summary, validated base FHIR R4 fixtures, a SQLite exercise, and an HL7 v2 and X12 walkthrough. The FHIR HTTP client was verified with mocked responses. Day 8 starts the cited evidence-review baseline. [Project roadmap](ROADMAP.md)
+> **Current status (29 November 2026)** — Phase 2 is complete through Day 7. The synthetic knee MRI case has a typed summary, validated base FHIR R4 fixtures, a SQLite exercise, and an HL7 v2 and X12 walkthrough. The FHIR client passed mock tests and a live local HAPI FHIR R4 smoke test. Day 8 starts the cited evidence-review baseline. [Project roadmap](ROADMAP.md)
 
 ---
 
@@ -132,9 +132,24 @@ Download `validator_cli.jar` from the HL7 Validator 6.9.12 release and set `FHIR
 java -jar "$FHIR_VALIDATOR_JAR" data/synthetic_fhir -version 4.0.1 -tx n/a
 ```
 
-The validator loads the base R4 definitions and checks the instance structure, field types, cardinalities, and computable rules. `-tx n/a` disables the remote terminology service. The first run may need to fetch definition packages if they are absent from the local cache. A live FHIR-server smoke test is still pending. [FHIR R4 validation](https://hl7.org/fhir/R4/validation.html)
+The validator loads the base R4 definitions and checks the instance structure, field types, cardinalities, and computable rules. `-tx n/a` disables the remote terminology service. The first run may need to fetch definition packages if they are absent from the local cache. [FHIR R4 validation](https://hl7.org/fhir/R4/validation.html)
 
 All seven fixtures passed both the base R4 JSON Schema check and the HL7 CLI with **zero errors**. The CLI reported nine best-practice warnings for missing narratives and for the observation's optional performer and effective time. It also reported that the attachment's MIME type could not be checked without a terminology server. The CLI rejected the patient's `example.org` identifier namespace on the first run. The fixture now uses a stable synthetic `urn:uuid` namespace.
+
+### Live FHIR R4 smoke-test results
+
+On 29 November 2026, Alex Example's synthetic knee MRI case passed a smoke test over HTTP against a disposable local HAPI FHIR 8.8.0 server (`hapiproject/hapi:v8.8.0-1`). The server was bound to localhost and stopped after the test. [HAPI FHIR server documentation](https://hapifhir.io/hapi-fhir/docs/server_jpa/get_started.html)
+
+| Check | Observed result |
+|---|---|
+| Server capabilities | `GET /metadata` returned a `CapabilityStatement` advertising FHIR `4.0.1`. |
+| Seed and retrieve the case | One FHIR transaction loaded all seven case resources and two synthetic controls. The case loader retrieved all seven expected IDs with `source_mode=fhir_api`. |
+| Patient-scoped search | The observation search returned Alex's observation and excluded the second patient's observation. |
+| Pagination and page limit | Two matching patients were returned across two pages. A one-page limit raised `FHIRPaginationLimitError`. |
+| Structured HTTP error | A missing patient returned HTTP `404`. The client preserved the FHIR issue code `processing` sent by the server. |
+| Summary parity | The live and fixture summaries agreed on evidence values, source fields, and missing evidence. Both traced `Knee MRI` to `ServiceRequest.code.text` and reported the missing service and condition codes. |
+
+The Python test suite also passed all 49 tests. This smoke test covered local synthetic reads and searches. Deployment against an EHR or payer endpoint requires environment-specific integration testing.
 
 ---
 

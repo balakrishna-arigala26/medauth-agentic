@@ -5,7 +5,7 @@
 > **Target duration:** 21 focused days (adjustable)\
 > **Suggested pace:** 2–3 focused hours per day\
 > **Audience:** A Python/GenAI learner aiming for Healthcare AI Engineer, GenAI Engineer, or Healthcare AI Solutions Engineer roles\
-> **Version:** 1.1 — repository status updated 28 November 2026\
+> **Version:** 1.1 — repository status updated 29 November 2026\
 > **Primary target roles:** Healthcare AI/GenAI Engineer (Optum-style), Forward Deployed / Healthcare AI Solutions Engineer (Deloitte-style)\
 > **Working rule:** One lesson at a time; apply for jobs while learning; do not wait for the project to be finished before applying.
 
@@ -353,7 +353,7 @@ Use the daily plan for learning and these completion checks for project delivery
 
 | Milestone | Completion check | Status |
 |---|---|---|
-| 1. Validated case | Run the local knee MRI example, inspect source IDs and field paths, check the fixtures against R4, and run the SQLite practice queries. | Complete. Typed summary, base R4 fixture checks, and SQLite exercise verified. |
+| 1. Validated case | Run the local knee MRI example, inspect source IDs and field paths, check the fixtures against R4, and run the SQLite practice queries. | Complete. Typed summary, base R4 fixture checks, SQLite exercise, and live local [FHIR smoke test](README.md#live-fhir-r4-smoke-test-results) verified. |
 | 2. Cited evidence review | Run a deterministic assessment using a mock MRI policy and an unrelated policy. Test sufficient, missing, and contradictory evidence. Compare keyword, dense, and hybrid retrieval on the same labeled questions. | Planned |
 | 3. Human review | Pause for review in LangGraph, submit a review through FastAPI, and verify review state and audit metadata survive a restart. | Planned |
 | 4. Portfolio release | Run the test suite and demo from a clean setup. Document measured results and limits. Schedule Docker, hosted deployment, and the Presidio demo after the local workflow. | Planned |
@@ -426,6 +426,8 @@ Task: create small synthetic JSON examples and learn how references connect reso
 Learn HTTP methods, status codes, query parameters, JSON, timeouts, retries, and error handling.
 
 Task: use Python `httpx` to retrieve sample resources from a test endpoint. If the endpoint is unavailable, use saved fixtures so learning can continue.
+
+The [live smoke test](README.md#live-fhir-r4-smoke-test-results) verified reads, patient-scoped searches, pagination, the incomplete-page error, and structured error handling against HAPI FHIR 8.8.0 running FHIR R4 `4.0.1` on localhost.
 
 #### Day 6: Data validation, normalization, and SQL basics
 
@@ -732,7 +734,7 @@ Update this section as we progress.
 - [x] Day 2 — Claims and prior authorization
 - [x] Day 3 — Privacy and standards overview
 - [x] Day 4 — FHIR R4 resource basics and introductory fixture checks
-- [x] Day 5 — REST APIs and FHIR search verified with mocked HTTP and local fixtures
+- [x] Day 5 — REST APIs and FHIR search verified with mocked HTTP and a live local FHIR R4 server
 - [x] Day 6 — Typed case summary, base FHIR R4 fixture validation, and SQLite exercise
 - [x] Day 7 — HL7 v2 registration message and X12 transaction map
 - [ ] Day 8 — Cited evidence-review baseline
@@ -754,9 +756,10 @@ Update this section as we progress.
 
 | Date | Day/lesson | What I completed | Errors / blockers | Next step |
 |---|---|---|---|---|
-| 28 Nov 2026 | Days 5–6 | Verified Day 5 with mocked HTTP. Fixed the `DocumentReference` fixture and ran the typed knee MRI summary locally. | Live FHIR server behavior is unverified. | Validate the fixtures against R4 and run the SQLite exercise. |
-| 28 Nov 2026 | Day 6 | Validated all seven fixtures against the base R4 JSON Schema and the HL7 CLI. Seeded `SYN-AUTH-001` into SQLite and verified the four practice queries and repeat runs. All 42 tests passed. | Replaced the rejected example identifier namespace. The final run had zero errors and nine best-practice warnings. Live FHIR-server smoke test pending. | Day 7 HL7 v2 and X12 orientation. |
-| 28 Nov 2026 | Day 7 | Added a synthetic HL7 v2.5.1 registration walkthrough and a provider/payer X12 transaction map. Completed Phase 2. | Live FHIR-server smoke test remains pending. | Day 8 evidence-review baseline with a synthetic knee MRI policy and an unrelated policy. |
+| 28 Nov 2026 | Days 5–6 | Verified Day 5 with mocked HTTP. Fixed the `DocumentReference` fixture and ran the typed knee MRI summary locally. | Deferred live server verification to a follow-up. | Validate the fixtures against R4 and run the SQLite exercise. |
+| 28 Nov 2026 | Day 6 | Validated all seven fixtures against the base R4 JSON Schema and the HL7 CLI. Seeded `SYN-AUTH-001` into SQLite and verified the four practice queries and repeat runs. All 42 tests passed. | Replaced the rejected example identifier namespace. The final run had zero errors and nine best-practice warnings. | Day 7 HL7 v2 and X12 orientation. |
+| 28 Nov 2026 | Day 7 | Added a synthetic HL7 v2.5.1 registration walkthrough and a provider/payer X12 transaction map. Completed Phase 2. | Live FHIR-server check deferred to the Day 5 integration follow-up. | Day 8 evidence-review baseline with a synthetic knee MRI policy and an unrelated policy. |
+| 29 Nov 2026 | Day 5 integration follow-up | Loaded Alex Example's seven synthetic resources from a running HAPI FHIR R4 server. Verified patient filtering, pagination and its limit, structured HTTP errors, and summary parity. All 49 automated tests passed. | The harness initially expected `not-found` for HTTP `404`. The rerun verified that the client preserved HAPI's actual issue code, `processing`. | Day 8 evidence-review baseline. |
 
 ---
 
