@@ -98,6 +98,10 @@ They do not establish full conformance with the official FHIR R4 specification.
 
 ## Run the Day 6 knee MRI example
 
+This demo shows how a reviewer can trace a knee MRI request back to its source record and see which information is missing.
+
+In the fictional case, the summary found “Knee MRI” in the original service request and flagged two gaps for follow-up. The record described the scan and the patient's knee pain in words, but it was missing the codes that identify the requested service and the condition.
+
 From the repository root, use [uv](https://docs.astral.sh/uv/) with Python 3.12 or later.
 
 ```bash
