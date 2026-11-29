@@ -106,7 +106,9 @@ uv run --locked python -m medauth.fhir.case_summary
 uv run --locked python -m pytest -q
 ```
 
-The demo loads case `SYN-AUTH-001` from the local fixtures and prints JSON. Each observed value carries a resource ID and field path. For example, `Knee MRI` comes from `ServiceRequest/service-request-demo-001` at `code.text`. The inline note comes from `DocumentReference/document-reference-demo-001` at `content[0].attachment.data`. The summary lists the absent service and condition codes under `missing_evidence`. Policy assessment will use this evidence in a later milestone.
+The demo loads Alex Example's synthetic case `SYN-AUTH-001` from the local fixtures and prints JSON. Each observed value carries a resource ID and field path. For example, `Knee MRI` comes from `ServiceRequest/service-request-demo-001` at `code.text`. The inline note comes from `DocumentReference/document-reference-demo-001` at `content[0].attachment.data`. The summary lists the absent service and condition codes under `missing_evidence`.
+
+The fictional policy also calls for documentation of when the knee symptoms began or how long they have lasted. The case checklist flags that gap for human review. Automated policy assessment is a later milestone. [Case and evidence checklist](docs/prior_authorization_criteria_checklist.md)
 
 ### Practice SQL with the same case
 

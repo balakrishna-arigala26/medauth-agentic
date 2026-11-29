@@ -5,18 +5,18 @@
 ## Case
 
 - Case ID: SYN-AUTH-001
+- Patient: Alex Example (fictional)
 - Provider: City Clinic (fictional)
 - Payer: Example Health Plan (fictional)
-- Requested service: MRI
+- Requested service: Knee MRI
 
 ## Criteria Assessment
 
 | Criterion | Evidence available | Status |
 |---|---|---|
-| Diagnosis or clinical reason documented | Clinical summary is present; verify its contents | INSUFFICIENT_EVIDENCE |
-| Supporting clinical documentation supplied | Required documentation is missing | INSUFFICIENT_EVIDENCE |
-| Requested service identified | MRI is identified in the request | MET |
-| Additional mock-policy requirements checked | Must be checked against the complete fictional policy | INSUFFICIENT_EVIDENCE |
+| Diagnosis or clinical reason documented | `ServiceRequest.reasonReference` links to the condition record, which documents knee pain in `Condition.code.text`. | MET |
+| Symptom duration documented | The clinical summary in `DocumentReference.content[0].attachment.data` documents knee discomfort and the MRI request. The submitted records provide neither an onset date nor a duration for the knee symptoms. | INSUFFICIENT_EVIDENCE |
+| Requested service identified | `ServiceRequest.code.text` identifies the service as `Knee MRI`. | MET |
 
 ## Status Definitions
 
@@ -28,15 +28,13 @@ Missing documentation does not automatically mean that a clinical criterion is N
 
 ## Missing Information
 
-- The supporting clinical documentation required by the fictional policy.
-- Confirmation that the clinical summary contains enough information to support the diagnosis or clinical reason.
-- Confirmation that all additional mock-policy requirements have been checked.
+The missing evidence for this fictional policy is a clinical note or addendum that records when Alex Example's knee symptoms began or how long they have lasted. The existing clinical summary is available for review.
 
 ## Draft Workflow Outcome
 
 Suggested status: NEEDS_MORE_INFORMATION
 
-Next action: Route the case for human review and identify the missing documentation.
+Next action: Route the case for human review and request documentation of knee symptom duration.
 
 The suggested status is a workflow outcome for this educational example, not a real insurance decision.
 
@@ -55,9 +53,8 @@ depends on the applicable payer policy and requested service.
 
 | Criterion | Current evidence | Status |
 |---|---|---|
-| Diagnosis code identified and supported, when required | Knee discomfort is documented, but a specific diagnosis code has not been verified | INSUFFICIENT_EVIDENCE |
-| Requested service code identified and validated, when required | Knee MRI is identified, but the exact procedure code has not been verified | INSUFFICIENT_EVIDENCE |
-| Code system recorded correctly | Diagnosis uses ICD-10-CM; service coding may use CPT or HCPCS, as applicable | NEEDS_VALIDATION |
+| Diagnosis code identified and supported, when required | The condition record gives a text description of knee pain without a diagnosis code. | INSUFFICIENT_EVIDENCE |
+| Requested service code identified and validated, when required | The service request gives `Knee MRI` as text without a procedure code. | INSUFFICIENT_EVIDENCE |
 
 ### Coding Review Rules
 
