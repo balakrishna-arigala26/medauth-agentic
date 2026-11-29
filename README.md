@@ -140,6 +140,55 @@ All seven fixtures passed both the base R4 JSON Schema check and the HL7 CLI wit
 
 On 29 November 2026, Alex Example's synthetic knee MRI case passed a smoke test over HTTP against a disposable local HAPI FHIR 8.8.0 server (`hapiproject/hapi:v8.8.0-1`). The server was bound to localhost and stopped after the test. [HAPI FHIR server documentation](https://hapifhir.io/hapi-fhir/docs/server_jpa/get_started.html)
 
+#### Rerun the live smoke test
+
+From the repository root, use Bash with Docker, curl, and uv installed. The commands start a fresh HAPI server on an available localhost port, wait for it to respond, run the [smoke-test script](scripts/smoke_fhir_r4.py), and stop the container on exit.
+
+```bash
+uv sync --locked
+```
+
+```bash
+(
+  set -eu
+  docker_cmd=(docker)
+  hapi_id=$("${docker_cmd[@]}" run --detach --rm \
+    --publish 127.0.0.1::8080 hapiproject/hapi:v8.8.0-1)
+  trap '"${docker_cmd[@]}" stop "$hapi_id" >/dev/null' EXIT
+
+  hapi_address=$("${docker_cmd[@]}" port "$hapi_id" 8080/tcp)
+  fhir_url="http://${hapi_address}/fhir"
+  printf 'Waiting for HAPI FHIR at %s\n' "$fhir_url"
+
+  if ! curl --fail --silent --show-error --output /dev/null \
+    --connect-timeout 2 --max-time 5 \
+    --retry 60 --retry-all-errors --retry-delay 2 --retry-max-time 180 \
+    "$fhir_url/metadata"; then
+    "${docker_cmd[@]}" logs --tail 60 "$hapi_id"
+    exit 1
+  fi
+
+  uv run --locked python scripts/smoke_fhir_r4.py "$fhir_url"
+)
+```
+
+If Docker reports a socket permission error and your setup normally uses `sudo docker`, change `docker_cmd=(docker)` to `docker_cmd=(sudo docker)`.
+
+Expect these eight `PASS` lines. Individual transaction entries may show `200 OK` or `201 Created`. The script verifies that the client preserves the issue details returned by the server. HAPI returned `processing` for the deliberately missing patient in the recorded run.
+
+```text
+PASS capability statement: 4.0.1 (HAPI FHIR Server 8.8.0)
+PASS transaction: 7 case resources and 2 synthetic controls; 200 OK, 200 OK, 200 OK, 200 OK, 200 OK, 200 OK, 200 OK, 200 OK, 200 OK
+PASS case loader: all seven resource IDs match, source_mode=fhir_api
+PASS patient-scoped search: returned case Observation and excluded second patient's Observation
+PASS pagination: two Patient results over two pages, with one per page
+PASS page limit: an incomplete search raises FHIRPaginationLimitError
+PASS structured HTTP failure: 404, issues=[{'severity': 'error', 'code': 'processing'}]
+PASS summary: Knee MRI from ServiceRequest.code.text, same note, expected missing codes
+```
+
+#### What the live test verified
+
 | Check | Observed result |
 |---|---|
 | Server capabilities | `GET /metadata` returned a `CapabilityStatement` advertising FHIR `4.0.1`. |
