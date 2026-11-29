@@ -1,6 +1,9 @@
 import httpx
+import pytest
 
+from medauth.fhir.client import FHIRClient
 from medauth.fhir.errors import (
+    FHIRHTTPError,
     parse_operation_outcome,
     safe_response_metadata,
 )
@@ -90,3 +93,60 @@ def test_safe_metadata_rejects_invalid_request_id_and_resource_type():
     )
 
     assert metadata == {"status": 500}
+
+
+@pytest.mark.parametrize("operation", ["read", "search", "next_page"])
+def test_client_exposes_safe_fhir_error_metadata(operation):
+    request_paths = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        request_paths.append(request.url.path)
+        if operation == "next_page" and len(request_paths) == 1:
+            return httpx.Response(
+                200,
+                json={
+                    "resourceType": "Bundle",
+                    "type": "searchset",
+                    "link": [{"relation": "next", "url": "/Patient?page=2"}],
+                },
+            )
+        return httpx.Response(
+            400,
+            headers={"X-Request-Id": "request-123"},
+            json={
+                "resourceType": "OperationOutcome",
+                "issue": [
+                    {"severity": "error", "code": "invalid", "diagnostics": "Synthetic detail"}
+                ],
+            },
+        )
+
+    with FHIRClient("https://fhir.example.test", transport=httpx.MockTransport(respond)) as client:
+        with pytest.raises(FHIRHTTPError) as caught:
+            if operation == "read":
+                client.read_resource("Patient", "synthetic-001")
+            elif operation == "search":
+                client.search("Patient")
+            else:
+                client.search_all("Patient")
+
+    assert len(request_paths) == (2 if operation == "next_page" else 1)
+    error = caught.value
+    assert isinstance(error, httpx.HTTPStatusError)
+    assert error.response.status_code == 400
+    assert error.metadata == {"status": 400, "resourceType": "Patient", "request_id": "request-123"}
+    assert error.issues == [{"severity": "error", "code": "invalid"}]
+    assert str(error) == "FHIR request failed with HTTP 400"
+
+
+def test_non_json_http_error_still_exposes_status_and_resource_type():
+    def respond(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(403, text="Synthetic upstream failure", headers={"X-Request-Id": "bad id!"})
+
+    with FHIRClient("https://fhir.example.test", transport=httpx.MockTransport(respond)) as client:
+        with pytest.raises(FHIRHTTPError) as caught:
+            client.read_resource("Patient", "synthetic-001")
+
+    assert caught.value.metadata == {"status": 403, "resourceType": "Patient"}
+    assert caught.value.issues == []
+    assert str(caught.value) == "FHIR request failed with HTTP 403"

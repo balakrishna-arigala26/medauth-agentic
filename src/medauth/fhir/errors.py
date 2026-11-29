@@ -14,6 +14,38 @@ ISSUE_CODE_PATTERN = re.compile(r"[A-Za-z0-9.-]{1,64}")
 RESOURCE_TYPE_PATTERN = re.compile(r"[A-Z][A-Za-z0-9]{0,63}")
 REQUEST_ID_PATTERN = re.compile(r"[A-Za-z0-9._:-]{1,128}")
 
+
+class FHIRHTTPError(httpx.HTTPStatusError):
+    """An HTTP failure with fields suitable for structured logging."""
+
+    def __init__(self, response: httpx.Response, resource_type: str) -> None:
+        super().__init__(
+            f"FHIR request failed with HTTP {response.status_code}",
+            request=response.request,
+            response=response,
+        )
+        self.metadata = safe_response_metadata(response, {"resourceType": resource_type})
+        try:
+            payload = response.json()
+        except ValueError:
+            payload = None
+        self.issues = parse_operation_outcome(payload)
+
+
+class FHIRPaginationLimitError(ValueError):
+    """The page budget was exhausted while more search results remained."""
+
+    def __init__(self, max_pages: int) -> None:
+        self.max_pages = max_pages
+        super().__init__(f"FHIR search is incomplete after reaching max_pages={max_pages}")
+
+
+def raise_for_fhir_status(response: httpx.Response, resource_type: str) -> None:
+    """Raise a FHIRHTTPError for an unsuccessful HTTP response."""
+    if not response.is_success:
+        raise FHIRHTTPError(response, resource_type)
+
+
 def parse_operation_outcome(payload: object) -> list[dict[str, str]]:
     """Extract only validated severity and code fields from a FHIR outcome."""
     if not isinstance(payload, Mapping):
@@ -48,6 +80,7 @@ def parse_operation_outcome(payload: object) -> list[dict[str, str]]:
         safe_issues.append({"severity": severity, "code": code})
 
     return safe_issues
+
 
 def safe_response_metadata(
     response: httpx.Response,

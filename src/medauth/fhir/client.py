@@ -7,6 +7,8 @@ from urllib.parse import urljoin, urlsplit
 
 import httpx
 
+from .errors import FHIRPaginationLimitError, raise_for_fhir_status
+
 
 FHIR_JSON = "application/fhir+json"
 RETRYABLE_STATUS_CODES = {429, 502, 503, 504}
@@ -105,7 +107,7 @@ class FHIRClient:
             raise ValueError("Invalid FHIR resource ID")
 
         response = self.get(f"/{resource_type}/{resource_id}")
-        response.raise_for_status()
+        raise_for_fhir_status(response, resource_type)
 
         payload = response.json()
 
@@ -131,7 +133,7 @@ class FHIRClient:
             raise ValueError("Invalid FHIR resource type")
 
         response = self.get(f"/{resource_type}", params=params)
-        response.raise_for_status()
+        raise_for_fhir_status(response, resource_type)
 
         payload = response.json()
 
@@ -184,7 +186,7 @@ class FHIRClient:
         params: dict[str, str] | None = None,
         max_pages: int = 10,
     ) -> list[dict]:
-        """Search through bounded FHIR pages and collect resources."""
+        """Return complete search results or raise if the page limit is reached."""
 
         if max_pages < 1:
             raise ValueError("max_pages must be at least 1")
@@ -195,25 +197,30 @@ class FHIRClient:
         for page_number in range(max_pages):
             resources.extend(self.extract_resources(current_bundle))
 
+            links = current_bundle.get("link", [])
+            if not isinstance(links, list):
+                raise ValueError("FHIR Bundle link must be a list")
+
+            next_link = next(
+                (
+                    link for link in links
+                    if isinstance(link, dict) and link.get("relation") == "next"
+                ),
+                None,
+            )
+            if next_link is None:
+                return resources
+
             if page_number == max_pages - 1:
                 break
 
-            next_url = None
-
-            for link in current_bundle.get("link", []):
-                if (
-                    isinstance(link, dict)
-                    and link.get("relation") == "next"
-                ):
-                    next_url = link.get("url")
-                    break
-
-            if not next_url:
-                break
+            next_url = next_link.get("url")
+            if not isinstance(next_url, str) or not next_url.strip():
+                raise ValueError("FHIR next-page link must have a URL")
 
             validated_next_url = self._validate_pagination_url(next_url)
             response = self.get(validated_next_url)
-            response.raise_for_status()
+            raise_for_fhir_status(response, resource_type)
 
             current_bundle = response.json()
 
@@ -226,7 +233,7 @@ class FHIRClient:
                     "FHIR next-page response must be a searchset Bundle"
                 )
 
-        return resources
+        raise FHIRPaginationLimitError(max_pages)
 
     def _validate_pagination_url(self, next_url: str) -> str:
         """Resolve and validate a FHIR pagination URL against the client origin."""
@@ -240,9 +247,7 @@ class FHIRClient:
             or target.hostname != base.hostname
             or target.port != base.port
         ):
-            raise ValueError(
-                f"external pagination URL is not allowed: {resolved_url}"
-            )
+            raise ValueError("external pagination URL is not allowed")
 
         return resolved_url
 

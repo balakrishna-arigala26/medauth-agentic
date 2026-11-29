@@ -6,6 +6,7 @@ import pytest
 
 from medauth.fhir.case_loader import FHIRCaseLoader
 from medauth.fhir.client import FHIRClient
+from medauth.fhir.errors import FHIRHTTPError, FHIRPaginationLimitError
 
 
 FIXTURE_DIR = Path("data/synthetic_fhir")
@@ -322,55 +323,51 @@ def test_load_patient_case_falls_back_on_timeout():
     assert result["patient"]["id"] == "patient-demo-001"
     assert len(result) == 8
 
-def test_load_patient_case_does_not_fall_back_on_401():
+
+@pytest.mark.parametrize("status_code", [401, 403])
+def test_load_patient_case_does_not_fall_back_on_auth_failure(status_code):
     loader = FHIRCaseLoader(FIXTURE_DIR)
 
-    class UnauthorizedClient:
-        def read_resource(self, resource_type, resource_id):
-            response = httpx.Response(
-                401,
-                request=httpx.Request(
-                    "GET",
-                    "https://fhir.example.test/Patient/patient-demo-001",
-                ),
-            )
-            raise httpx.HTTPStatusError(
-                "401 Unauthorized",
-                request=response.request,
-                response=response,
-            )
+    def respond(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(status_code)
 
-    with pytest.raises(httpx.HTTPStatusError, match="401 Unauthorized"):
-        loader.load_patient_case(
-            UnauthorizedClient(),
-            "patient-demo-001",
-            allow_local_fallback=True,
-        )
+    with FHIRClient(
+        "https://fhir.example.test", transport=httpx.MockTransport(respond)
+    ) as client:
+        with pytest.raises(FHIRHTTPError) as caught:
+            loader.load_patient_case(client, "patient-demo-001", allow_local_fallback=True)
 
-def test_load_patient_case_does_not_fall_back_on_403():
+    assert caught.value.response.status_code == status_code
+
+
+def test_load_patient_case_rejects_incomplete_search_with_one_match():
     loader = FHIRCaseLoader(FIXTURE_DIR)
 
-    class ForbiddenClient:
-        def read_resource(self, resource_type, resource_id):
-            response = httpx.Response(
-                403,
-                request=httpx.Request(
-                    "GET",
-                    "https://fhir.example.test/Patient/patient-demo-001",
-                ),
-            )
-            raise httpx.HTTPStatusError(
-                "403 Forbidden",
-                request=response.request,
-                response=response,
+    def respond(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/Patient/patient-demo-001":
+            return httpx.Response(
+                200, json={"resourceType": "Patient", "id": "patient-demo-001"}
             )
 
-    with pytest.raises(httpx.HTTPStatusError, match="403 Forbidden"):
-        loader.load_patient_case(
-            ForbiddenClient(),
-            "patient-demo-001",
-            allow_local_fallback=True,
+        assert request.url.path == "/Condition"
+        page = int(request.url.params.get("page", "1"))
+        entries = [{"resource": {"resourceType": "Condition", "id": "condition-demo-001"}}]
+        return httpx.Response(
+            200,
+            json={
+                "resourceType": "Bundle",
+                "type": "searchset",
+                "entry": entries if page == 1 else [],
+                "link": [{"relation": "next", "url": f"/Condition?page={page + 1}"}],
+            },
         )
+
+    with FHIRClient(
+        "https://fhir.example.test", transport=httpx.MockTransport(respond)
+    ) as client:
+        with pytest.raises(FHIRPaginationLimitError):
+            loader.load_patient_case(client, "patient-demo-001", allow_local_fallback=True)
+
 
 def test_load_patient_case_does_not_fall_back_by_default():
     loader = FHIRCaseLoader(FIXTURE_DIR)

@@ -2,6 +2,7 @@ import httpx
 import pytest
 
 from medauth.fhir.client import FHIRClient
+from medauth.fhir.errors import FHIRPaginationLimitError
 
 
 def test_read_resource_requests_expected_path_and_returns_json():
@@ -225,7 +226,8 @@ def test_search_all_rejects_external_next_link():
             client.search_all("Patient", max_pages=2)
 
 
-def test_search_all_enforces_hard_max_pages():
+@pytest.mark.parametrize("max_pages", [1, 2])
+def test_search_all_reports_incomplete_results_at_page_limit(max_pages):
     requests_seen = []
 
     def mock_handler(request: httpx.Request) -> httpx.Response:
@@ -259,16 +261,30 @@ def test_search_all_enforces_hard_max_pages():
         "https://fhir.example.test",
         transport=httpx.MockTransport(mock_handler),
     ) as client:
-        resources = client.search_all(
-            "Patient",
-            max_pages=2,
+        with pytest.raises(FHIRPaginationLimitError, match="FHIR search is incomplete") as caught:
+            client.search_all("Patient", max_pages=max_pages)
+
+    assert caught.value.max_pages == max_pages
+    assert len(requests_seen) == max_pages
+
+
+def test_search_all_rejects_next_link_without_a_url():
+    def mock_handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "resourceType": "Bundle",
+                "type": "searchset",
+                "link": [{"relation": "next"}],
+            },
         )
 
-    assert len(requests_seen) == 2
-    assert [resource["id"] for resource in resources] == [
-        "synthetic-1",
-        "synthetic-2",
-    ]
+    with FHIRClient(
+        "https://fhir.example.test",
+        transport=httpx.MockTransport(mock_handler),
+    ) as client:
+        with pytest.raises(ValueError, match="FHIR next-page link must have a URL"):
+            client.search_all("Patient", max_pages=2)
 
 def test_search_encodes_fhir_token_system_and_code():
     requests_seen = []
