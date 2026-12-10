@@ -6,7 +6,7 @@ MedAuth-Agentic explores how healthcare domain knowledge, structured healthcare 
 
 The project is being developed incrementally using **synthetic healthcare data only**.
 
-> **Current status (29 November 2026)** — Phase 2 is complete through Day 7. The synthetic knee MRI case has a typed summary, validated base FHIR R4 fixtures, a SQLite exercise, and an HL7 v2 and X12 walkthrough. The FHIR client passed mock tests and a live local HAPI FHIR R4 smoke test. Day 8 starts the cited evidence-review baseline. [Project roadmap](ROADMAP.md)
+> **Current status (10 December 2026)** — Phase 3 is complete. The Day 11 demo compares four search methods on 13 synthetic questions and checks the requested service before quoting a policy. Day 12 starts the LangGraph workflow. [Project roadmap](ROADMAP.md)
 
 ---
 
@@ -64,7 +64,7 @@ The project is being developed incrementally using **synthetic healthcare data o
 |---|---|---|
 | **Phase 1** | Healthcare domain, privacy, terminology, and standards | **Completed — learning and documentation** |
 | **Phase 2** | FHIR resources, APIs, validation, SQL, and HL7 v2/X12 orientation | **Complete — Days 4–7** |
-| **Phase 3** | Retrieval-Augmented Generation (RAG) and retrieval evaluation | **Next — Day 8 evidence-review baseline** |
+| **Phase 3** | Retrieval-Augmented Generation (RAG) and retrieval evaluation | **Complete — Days 8–11** |
 | **Phase 4** | LangGraph workflow and human review | **Planned** |
 | **Phase 5** | API, persistence, quality, and delivery | **Planned** |
 
@@ -112,7 +112,7 @@ uv run --locked python -m pytest -q
 
 The demo loads Alex Example's synthetic case `SYN-AUTH-001` from the local fixtures and prints JSON. Each observed value carries a resource ID and field path. For example, `Knee MRI` comes from `ServiceRequest/service-request-demo-001` at `code.text`. The inline note comes from `DocumentReference/document-reference-demo-001` at `content[0].attachment.data`. The summary lists the absent service and condition codes under `missing_evidence`.
 
-The fictional policy also calls for documentation of when the knee symptoms began or how long they have lasted. The case checklist flags that gap for human review. Automated policy assessment is a later milestone. [Case and evidence checklist](docs/prior_authorization_criteria_checklist.md)
+The fictional policy also calls for documentation of when the knee symptoms began or how long they have lasted. The Day 8 evidence review checks this policy criterion. [Case and evidence checklist](docs/prior_authorization_criteria_checklist.md)
 
 ### Practice SQL with the same case
 
@@ -203,6 +203,130 @@ PASS summary: Knee MRI from ServiceRequest.code.text, same note, expected missin
 | Summary parity | The live and fixture summaries agreed on evidence values, source fields, and missing evidence. Both traced `Knee MRI` to `ServiceRequest.code.text` and reported the missing service and condition codes. |
 
 The Python test suite also passed all 49 tests. This smoke test covered local synthetic reads and searches. Deployment against an EHR or payer endpoint requires environment-specific integration testing.
+
+---
+
+## Run the Day 8 evidence review
+
+From the repository root, try the policy search and enter `knee` or `hearing` when prompted.
+
+```bash
+python3 read_policy.py
+```
+
+Each checklist item is a search result with a policy ID, version, section, and criterion ID. The search ranks items by the number of different words they share with the query.
+
+Run the full review against Alex Example's local FHIR case.
+
+```bash
+uv run --locked python -m medauth.evidence_review
+```
+
+1. The review reads the requested service from the typed case summary and searches for that service in the policy files.
+2. It checks that the policy matches the requested service and has implemented review rules. The hearing test policy is included for search practice.
+3. It checks each knee MRI criterion and records the policy citation and any supporting FHIR resource and field path. Alex's service and linked clinical reason are documented. The symptom-timing finding is `INSUFFICIENT_EVIDENCE`, so the case status is `NEEDS_MORE_INFORMATION`.
+
+The timing rule recognizes a structured FHIR `Condition.onsetDateTime` on the linked condition. If timing is available only in a clinical note, a reviewer must read the note. The review reports documentation findings for the fictional checklist. `READY_FOR_REVIEW` means all three checklist items have evidence for a reviewer to inspect.
+
+Run the automated checks, including the labeled search examples and a test case with a documented onset date.
+
+```bash
+uv run --locked python -m pytest -q tests/test_evidence_review.py
+```
+
+---
+
+## Run the Day 9 vector search
+
+From the repository root, use the project's `.venv`. If you need to set up the Day 9 runtime on another Linux machine, install the verified CPU packages once.
+
+```bash
+uv sync --locked
+uv pip install --python .venv/bin/python --index https://download.pytorch.org/whl/cpu \
+  'torch==2.15.0' 'sentence-transformers==5.7.0'
+```
+
+The model runs on your computer. If its files are missing from your Hugging Face cache, add `--download-model` to the first search. Later searches use the cached model by default. [MiniLM model card](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
+
+```bash
+.venv/bin/python -m medauth.vector_search --query "When did the knee symptoms start?"
+.venv/bin/python -m medauth.vector_search --compare
+MEDAUTH_TEST_LOCAL_MODEL=1 .venv/bin/python -m pytest -q tests/test_vector_search.py
+```
+
+1. Both search methods read the same four policy cards. Day 8 counts shared words. Day 9 turns each card and the question into a list of numbers called an embedding.
+2. The Day 9 index stores the cards in memory and ranks them by cosine similarity, which measures how closely the number lists point in the same direction.
+3. Each match includes the policy text and citation. If nothing reaches the demo's `0.50` cosine cutoff, the command prints `NO_RELEVANT_POLICY` with an empty list.
+4. The comparison runs the six existing labeled queries through both methods. A query passes if the first result matches the label, or if the search returns no results when the label expects none. The Day 8 clinical evidence review continues to use its own keyword-based selection and deterministic rules.
+
+| Query | Day 8 keyword search | Day 9 vector search |
+|---|---|---|
+| When did the knee symptoms start? | Symptom timing | Symptom timing (0.562) |
+| MRI | Symptom timing | Clinical reason (0.577) |
+| What clinical reason supports the knee MRI request? | Clinical reason | Clinical reason (0.858) |
+| hearing test | Hearing symptoms | Hearing symptoms (0.706) |
+| shoulder | No match | No match |
+| Blank query | No match | No match |
+| **Shared test results** | **6/6** | **6/6** |
+
+The `MRI` label accepts any knee MRI criterion because the query names the service without specifying a checklist item. In an extra example, `Auditory assessment` returned hearing symptoms (0.544) in vector search and no match in keyword search. `How long has it hurt?` matched symptom timing in keyword search and fell below the vector cutoff. The cutoff was chosen using this tiny demo, so its performance on new policies and questions is still unknown.
+
+---
+
+## Run the Day 10 BM25 and hybrid searches
+
+From the repository root, use the project's `.venv`. Hybrid search and the comparison use the local MiniLM model from Day 9. BM25 runs with Python's standard library.
+
+```bash
+.venv/bin/python -m medauth.hybrid_search --method bm25 --query "MRI"
+.venv/bin/python -m medauth.hybrid_search --query "Auditory assessment"
+.venv/bin/python -m medauth.hybrid_search --compare
+MEDAUTH_TEST_LOCAL_MODEL=1 .venv/bin/python -m pytest -q tests/test_hybrid_search.py
+```
+
+1. **BM25** counts matches and gives rare words more weight. It limits the benefit of repeating a word and adjusts for the length of each policy card. Its tokenizer keeps codes with internal hyphens or dots together. [Lucene BM25 formula](https://lucene.apache.org/__root/docs.lucene.apache.org/core/9_12_0/core/org/apache/lucene/search/similarities/BM25Similarity.html)
+2. **Hybrid search** takes the BM25 list and the vector list. A card gets `1 / (60 + place)` points from each list it appears on. Adding those points gives us one ranking. A card can still appear when only one search found it. [Reciprocal rank fusion paper](https://cormack.uwaterloo.ca/cormack/cormacksigir09-rrf.pdf)
+3. **Comparison** checks the first result from each method against the same six labels used on Day 9. It also checks that queries labeled as out of scope return no hits. Search results include policy text, citation, and a ranking score.
+
+| Query or measure | Day 8 keyword | Day 9 vector | Day 10 BM25 | Day 10 hybrid |
+|---|---|---|---|---|
+| Shared labeled questions passed | 6/6 | 6/6 | 6/6 | 6/6 |
+| MRI | Symptom timing | Clinical reason | Clinical reason | Clinical reason |
+| Auditory assessment | No match | Hearing symptoms | No match | Hearing symptoms |
+| How long has it hurt? | Symptom timing | No match | Symptom timing | Symptom timing |
+| Shoulder MRI | Knee MRI | No match | Knee MRI | Knee MRI |
+
+The last three rows are extra examples outside the six-query comparison. For `Shoulder MRI`, the shared word `MRI` is enough for the keyword and BM25 searches to return knee MRI cards. Hybrid search carries that BM25 result forward. The Day 8 case review independently checks that a policy applies to the requested service before using its rules.
+
+---
+
+## Run the Day 11 cited policy demo
+
+From the repository root, use the Day 9 MiniLM setup.
+
+```bash
+.venv/bin/python -m medauth.policy_qa --query "Shoulder MRI"
+.venv/bin/python -m medauth.policy_qa --service "Knee MRI" --query "When did the knee symptoms start?"
+.venv/bin/python -m medauth.policy_qa --evaluate
+MEDAUTH_TEST_LOCAL_MODEL=1 .venv/bin/python -m pytest -q tests/test_policy_qa.py
+```
+
+1. When the query is a service name, the demo checks it against the loaded policies. For a question, provide the exact requested service with `--service`. The evaluation uses the service written in each example when one is supplied.
+2. The demo searches for a criterion within that scope. For a longer question that repeats the service name, it removes that phrase from the search query, so the service name by itself cannot be the reason for returning a criterion.
+3. A cited reply quotes the criterion verbatim and includes the policy ID, version, section, and criterion ID. An abstention explains why the demo has no reply and leaves both the quote and citation empty. The demo quotes a policy checklist item for review.
+
+### Evaluation results
+
+The [13 labeled synthetic questions](data/synthetic_policy_evaluation.json) include seven with an expected policy criterion and six expected abstentions. A raw result passes when the top hit identifies an accepted criterion, or when no result is expected and none is returned. A checked reply also has to quote the loaded criterion exactly with its full citation, or abstain without a source when expected.
+
+| Retrieval method | Raw top result or no hit | Checked reply | Correct abstentions |
+|---|---|---|---|
+| Day 8 keyword | 9/13 | 12/13 | 6/6 |
+| Day 9 vector | 10/13 | 12/13 | 6/6 |
+| Day 10 BM25 | 9/13 | 12/13 | 6/6 |
+| Day 10 hybrid | 10/13 | 13/13 | 6/6 |
+
+For `Shoulder MRI`, keyword, BM25, and hybrid initially retrieved a knee MRI card. Vector search returned no hit. All four answer paths abstained without a citation after the service check. For the hearing test copayment question, all four raw searches found the hearing symptoms card. Removing the service phrase from the question left a copayment query, which none of the four could support. These results cover two synthetic policies and the questions listed above.
 
 ---
 

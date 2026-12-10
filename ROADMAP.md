@@ -458,11 +458,15 @@ Milestone 1: a small Python program reads/validates synthetic FHIR data and retu
 
 #### Day 8: Build an evidence-review baseline
 
+Complete. The [local Day 8 demo](README.md#run-the-day-8-evidence-review) ranks criteria from two synthetic policies and applies three rules to the existing knee MRI case. It cites the policy and available FHIR evidence, flags missing symptom timing, and saves six labeled queries for later retrieval comparisons.
+
 Learn document ingestion, chunking, metadata, and source citations. Start by mapping the typed knee MRI case to explicit criteria and comparing evidence with a deterministic rule for each criterion.
 
 Task: index a synthetic knee MRI policy and an unrelated synthetic policy. Retain policy ID, version, section, and criterion ID. Use keyword retrieval as the baseline, then compare dense and hybrid retrieval on the same labeled questions on Days 9–11.
 
 #### Day 9: Vector search and retrieval tests
+
+Complete. The [local Day 9 demo](README.md#run-the-day-9-vector-search) uses MiniLM embeddings and cosine similarity, returns policy text and citations, and reports when no result reaches the cutoff. Keyword and vector search each passed all six shared synthetic queries.
 
 Task:
 - Build vector retrieval.
@@ -472,9 +476,13 @@ Task:
 
 #### Day 10: BM25 keyword search and hybrid retrieval
 
+Complete. The [local Day 10 demo](README.md#run-the-day-10-bm25-and-hybrid-searches) runs BM25 independently and merges its ranked list with vector results using reciprocal rank fusion. All four retrieval methods passed the same six synthetic queries. Extra examples showed both single-method matches and a false positive for `Shoulder MRI`.
+
 Learn why dense embeddings may miss exact codes and uncommon abbreviations. Implement keyword retrieval and combine results with vector retrieval. Add reciprocal rank fusion only after each retriever works independently.
 
 #### Day 11: Citations, abstention, and evaluation
+
+Complete. The [Day 11 demo and evaluation report](README.md#run-the-day-11-cited-policy-demo) compare all four methods on 13 labeled synthetic questions. The service check prevented all four methods from citing a policy for `Shoulder MRI`. The hybrid reply matched all 13 labels, and each method correctly abstained on the six questions that called for it.
 
 Create a small evaluation set with 8–15 questions and expected source documents/sections. Test:
 - Did retrieval find the relevant policy section?
@@ -725,7 +733,7 @@ Update this section as we progress.
 ### Current status
 - [x] Phase 1 — Healthcare foundations
 - [x] Phase 2 — FHIR and APIs
-- [ ] Phase 3 — RAG and retrieval evaluation
+- [x] Phase 3 — RAG and retrieval evaluation
 - [ ] Phase 4 — LangGraph workflow
 - [ ] Phase 5 — API, quality, and delivery
 
@@ -737,10 +745,10 @@ Update this section as we progress.
 - [x] Day 5 — REST APIs and FHIR search verified with mocked HTTP and a live local FHIR R4 server
 - [x] Day 6 — Typed case summary, base FHIR R4 fixture validation, and SQLite exercise
 - [x] Day 7 — HL7 v2 registration message and X12 transaction map
-- [ ] Day 8 — Cited evidence-review baseline
-- [ ] Day 9 — Vector search and tests
-- [ ] Day 10 — BM25 and hybrid retrieval
-- [ ] Day 11 — Citations, abstention, evaluation
+- [x] Day 8 — Cited evidence-review baseline
+- [x] Day 9 — Vector search and tests
+- [x] Day 10 — BM25 and hybrid retrieval
+- [x] Day 11 — Citations, abstention, evaluation
 - [ ] Day 12 — State and schemas
 - [ ] Day 13 — Nodes and routing
 - [ ] Day 14 — Human-review checkpoint
@@ -760,6 +768,10 @@ Update this section as we progress.
 | 28 Nov 2026 | Day 6 | Validated all seven fixtures against the base R4 JSON Schema and the HL7 CLI. Seeded `SYN-AUTH-001` into SQLite and verified the four practice queries and repeat runs. All 42 tests passed. | Replaced the rejected example identifier namespace. The final run had zero errors and nine best-practice warnings. | Day 7 HL7 v2 and X12 orientation. |
 | 28 Nov 2026 | Day 7 | Added a synthetic HL7 v2.5.1 registration walkthrough and a provider/payer X12 transaction map. Completed Phase 2. | Live FHIR-server check deferred to the Day 5 integration follow-up. | Day 8 evidence-review baseline with a synthetic knee MRI policy and an unrelated policy. |
 | 29 Nov 2026 | Day 5 integration follow-up | Loaded Alex Example's seven synthetic resources from a running HAPI FHIR R4 server. Verified patient filtering, pagination and its limit, structured HTTP errors, and summary parity. All 49 automated tests passed. | The harness initially expected `not-found` for HTTP `404`. The rerun verified that the client preserved HAPI's actual issue code, `processing`. | Day 8 evidence-review baseline. |
+| 10 Dec 2026 | Day 8 | Ranked synthetic policy criteria by keyword, cited the relevant policy and FHIR fields, and flagged missing symptom timing. All 61 automated tests passed. | Free-text timing still requires human review. | Day 9 vector search with the labeled queries. |
+| 10 Dec 2026 | Day 9 | Added local MiniLM vector search and compared it with keyword search. Both passed the same six labeled queries. | Short queries without the service name can fall below the vector cutoff. | Day 10 BM25 and hybrid retrieval. |
+| 10 Dec 2026 | Day 10 | Added BM25 and reciprocal rank fusion. Keyword, vector, BM25, and hybrid search each passed all six shared queries. | Hybrid search carried forward an out-of-scope BM25 match for `Shoulder MRI`. | Day 11 citations, abstention, and evaluation. |
+| 10 Dec 2026 | Day 11 | Added exact policy quotes, service checks, and a 13-question comparison for all four methods. All four answer paths abstained on `Shoulder MRI`. | Evaluation covers two synthetic policies. | Day 12 workflow state and schemas. |
 
 ---
 

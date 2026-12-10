@@ -3,7 +3,9 @@
 import argparse
 import base64
 import json
+import re
 from dataclasses import asdict, dataclass
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Literal
 
@@ -40,6 +42,8 @@ class CaseSummary:
     mobility_score: Evidence[int] | None
     clinical_notes: tuple[Evidence[str], ...]
     missing_evidence: tuple[str, ...]
+    condition_onset: Evidence[str] | None = None
+    condition_reason_reference: Evidence[str] | None = None
 
 
 def _source(resource: dict[str, Any], path: str) -> Source:
@@ -110,6 +114,43 @@ def _clinical_notes(document: dict[str, Any]) -> tuple[Evidence[str], ...]:
     return tuple(notes)
 
 
+def _condition_onset(condition: dict[str, Any]) -> Evidence[str] | None:
+    path = "onsetDateTime"
+    onset = condition.get(path)
+    if not isinstance(onset, str):
+        return None
+
+    # A recorded year or month can also document when the condition began.
+    try:
+        if re.fullmatch(r"\d{4}(-\d{2})?", onset):
+            date.fromisoformat(onset + ("-01-01" if len(onset) == 4 else "-01"))
+        elif re.fullmatch(r"\d{4}-\d{2}-\d{2}", onset):
+            date.fromisoformat(onset)
+        elif re.match(r"\d{4}-\d{2}-\d{2}T", onset):
+            if datetime.fromisoformat(onset).tzinfo is None:
+                return None
+        else:
+            return None
+    except ValueError:
+        return None
+    return Evidence(onset, _source(condition, path))
+
+
+def _condition_reason_reference(
+    service_request: dict[str, Any], condition: dict[str, Any],
+) -> Evidence[str] | None:
+    condition_reference = f"Condition/{condition['id']}"
+    references = service_request.get("reasonReference")
+    if isinstance(references, list):
+        for index, reference in enumerate(references):
+            if isinstance(reference, dict) and reference.get("reference") == condition_reference:
+                return Evidence(
+                    condition_reference,
+                    _source(service_request, f"reasonReference[{index}].reference"),
+                )
+    return None
+
+
 def summarize_case(case: dict[str, Any], *, case_id: str) -> CaseSummary:
     """Build a typed summary from the output of FHIRCaseLoader."""
     if not case_id.strip():
@@ -118,8 +159,10 @@ def summarize_case(case: dict[str, Any], *, case_id: str) -> CaseSummary:
     if source_mode not in ("local_fixture", "fhir_api"):
         raise ValueError("Unknown FHIR case source mode")
 
-    requested_service, service_codes = _concept_evidence(case["service_request"])
-    documented_condition, condition_codes = _concept_evidence(case["condition"])
+    service_request = case["service_request"]
+    condition = case["condition"]
+    requested_service, service_codes = _concept_evidence(service_request)
+    documented_condition, condition_codes = _concept_evidence(condition)
     observation = case["observation"]
     score = observation.get("valueInteger")
     if score is not None and type(score) is not int:
@@ -150,6 +193,8 @@ def summarize_case(case: dict[str, Any], *, case_id: str) -> CaseSummary:
         mobility_score=mobility_score,
         clinical_notes=clinical_notes,
         missing_evidence=tuple(name for name, item in evidence.items() if not item),
+        condition_onset=_condition_onset(condition),
+        condition_reason_reference=_condition_reason_reference(service_request, condition),
     )
 
 

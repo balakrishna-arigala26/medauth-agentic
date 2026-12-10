@@ -1,0 +1,22 @@
+{
+  "policy_id": "synthetic-knee-mri",
+  "version": "1",
+  "service": "Knee MRI",
+  "criteria": [
+    {
+      "section": "Symptoms",
+      "criterion_id": "symptom-timing",
+      "text": "The case documents when the knee symptoms started or how long they have lasted."
+    },
+    {
+      "section": "Clinical reason",
+      "criterion_id": "clinical-reason",
+      "text": "The case documents a diagnosis or clinical reason linked to the request."
+    },
+    {
+      "section": "Requested service",
+      "criterion_id": "requested-service",
+      "text": "The case documents which imaging service was requested."
+    }
+  ]
+}

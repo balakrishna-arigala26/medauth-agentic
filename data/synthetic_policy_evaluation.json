@@ -1,0 +1,74 @@
+[
+  {
+    "query": "When did the knee symptoms start?",
+    "requested_service": "Knee MRI",
+    "expected_policy": "synthetic-knee-mri",
+    "acceptable_top_criteria": ["symptom-timing"]
+  },
+  {
+    "query": "MRI",
+    "requested_service": "Knee MRI",
+    "expected_policy": "synthetic-knee-mri",
+    "acceptable_top_criteria": ["symptom-timing", "clinical-reason", "requested-service"]
+  },
+  {
+    "query": "What clinical reason supports the knee MRI request?",
+    "requested_service": "Knee MRI",
+    "expected_policy": "synthetic-knee-mri",
+    "acceptable_top_criteria": ["clinical-reason"]
+  },
+  {
+    "query": "hearing test",
+    "expected_policy": "synthetic-hearing-test",
+    "acceptable_top_criteria": ["hearing-symptoms"]
+  },
+  {
+    "query": "shoulder",
+    "expected_policy": null,
+    "acceptable_top_criteria": []
+  },
+  {
+    "query": "  ",
+    "expected_policy": null,
+    "acceptable_top_criteria": []
+  },
+  {
+    "query": "Shoulder MRI",
+    "expected_policy": null,
+    "acceptable_top_criteria": []
+  },
+  {
+    "query": "Auditory assessment",
+    "requested_service": "Hearing test",
+    "expected_policy": "synthetic-hearing-test",
+    "acceptable_top_criteria": ["hearing-symptoms"]
+  },
+  {
+    "query": "How long has it hurt?",
+    "requested_service": "Knee MRI",
+    "expected_policy": "synthetic-knee-mri",
+    "acceptable_top_criteria": ["symptom-timing"]
+  },
+  {
+    "query": "What is the hearing test copayment?",
+    "requested_service": "Hearing test",
+    "expected_policy": null,
+    "acceptable_top_criteria": []
+  },
+  {
+    "query": "Ankle X-ray",
+    "expected_policy": null,
+    "acceptable_top_criteria": []
+  },
+  {
+    "query": "What does MRI require?",
+    "expected_policy": null,
+    "acceptable_top_criteria": []
+  },
+  {
+    "query": "Which imaging service was requested?",
+    "requested_service": "Knee MRI",
+    "expected_policy": "synthetic-knee-mri",
+    "acceptable_top_criteria": ["requested-service"]
+  }
+]

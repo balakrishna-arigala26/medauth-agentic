@@ -1,0 +1,12 @@
+{
+  "policy_id": "synthetic-hearing-test",
+  "version": "1",
+  "service": "Hearing test",
+  "criteria": [
+    {
+      "section": "Symptoms",
+      "criterion_id": "hearing-symptoms",
+      "text": "The case documents whether the patient has trouble hearing."
+    }
+  ]
+}

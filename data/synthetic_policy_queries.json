@@ -1,0 +1,32 @@
+[
+  {
+    "query": "When did the knee symptoms start?",
+    "expected_policy": "synthetic-knee-mri",
+    "acceptable_top_criteria": ["symptom-timing"]
+  },
+  {
+    "query": "MRI",
+    "expected_policy": "synthetic-knee-mri",
+    "acceptable_top_criteria": ["symptom-timing", "clinical-reason", "requested-service"]
+  },
+  {
+    "query": "What clinical reason supports the knee MRI request?",
+    "expected_policy": "synthetic-knee-mri",
+    "acceptable_top_criteria": ["clinical-reason"]
+  },
+  {
+    "query": "hearing test",
+    "expected_policy": "synthetic-hearing-test",
+    "acceptable_top_criteria": ["hearing-symptoms"]
+  },
+  {
+    "query": "shoulder",
+    "expected_policy": null,
+    "acceptable_top_criteria": []
+  },
+  {
+    "query": "  ",
+    "expected_policy": null,
+    "acceptable_top_criteria": []
+  }
+]
