@@ -6,7 +6,7 @@ MedAuth-Agentic explores how healthcare domain knowledge, structured healthcare 
 
 The project is being developed incrementally using **synthetic healthcare data only**.
 
-> **Current status (12 December 2026)** — Day 14 is complete. The synthetic workflow pauses for human review and records the decision when it resumes. Day 15 expands failure and safety checks. [Project roadmap](ROADMAP.md)
+> **Current status (12 December 2026)** — Day 15 is complete. The workflow checks conflicting onset evidence, policy applicability, and draft completeness. Day 16 verifies the full workflow across synthetic cases. [Project roadmap](ROADMAP.md)
 
 ---
 
@@ -65,7 +65,7 @@ The project is being developed incrementally using **synthetic healthcare data o
 | **Phase 1** | Healthcare domain, privacy, terminology, and standards | **Completed — learning and documentation** |
 | **Phase 2** | FHIR resources, APIs, validation, SQL, and HL7 v2/X12 orientation | **Complete — Days 4–7** |
 | **Phase 3** | Retrieval-Augmented Generation (RAG) and retrieval evaluation | **Complete — Days 8–11** |
-| **Phase 4** | LangGraph workflow and human review | **In progress — Day 14 complete** |
+| **Phase 4** | LangGraph workflow and human review | **In progress — Day 15 complete** |
 | **Phase 5** | API, persistence, quality, and delivery | **Planned** |
 
 
@@ -366,6 +366,18 @@ uv run --locked python -m medauth.workflow.graph \
 The workflow pauses at `AWAITING_REVIEW`. Supplying a decision in the CLI resumes that checkpoint and prints the `COMPLETED` result with `reviewer_decision`, the original recommendation, and its citations. A reviewer can choose `APPROVE_DRAFT`, `REQUEST_MORE_INFORMATION`, or `RETURN_FOR_CORRECTION`. `COMPLETED` means the reviewer’s action has been recorded.
 
 Python callers use a fresh `thread_id` per request. Invoke with `version="v2"` to read the draft from `.value` and the pause prompt from `.interrupts`. Resume with `Command(resume={"decision": "APPROVE_DRAFT"})` on the same graph and thread. An invalid decision leaves the draft pending and prompts again. This demo stores checkpoints in memory for the lifetime of the graph. [LangGraph interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts)
+
+---
+
+## Verify the Day 15 failure paths
+
+```bash
+uv run --locked python -m pytest -q tests/test_workflow.py tests/test_workflow_schemas.py tests/test_policy_qa.py
+```
+
+- A condition with multiple onset fields produces `NEEDS_MORE_INFORMATION`. The result points the reviewer to the conflicting fields. [FHIR R4 Condition](https://hl7.org/fhir/R4/condition.html)
+- A request with no supported policy is referred to a human. A policy returned to the evaluator with the wrong service or version, a retrieval runtime failure, or an invalid draft ends with a structured error before the review checkpoint.
+- The optional MiniLM policy Q&A tests simulate model loading and query encoding failures and verify that the command exits without emitting a policy answer.
 
 ---
 

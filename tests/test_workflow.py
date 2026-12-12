@@ -1,10 +1,14 @@
 import json
+from dataclasses import replace
 from pathlib import Path
 from shutil import copytree
 
 import pytest
 from langgraph.types import Command
 
+from medauth.evidence_review import evaluate_review
+from medauth.policy_search import load_policy_chunks
+from medauth.workflow import nodes
 from medauth.workflow.graph import build_workflow
 
 
@@ -175,3 +179,93 @@ def test_resuming_one_review_leaves_the_other_thread_paused():
     assert other.next == ("review_draft",)
     assert other.values["result"].request_id == "SYN-AUTH-002"
     assert other.values["result"].reviewer_decision is None
+
+
+@pytest.mark.parametrize("conflict", [{"onsetPeriod": {"start": "2026-08-01"}}, {"_onsetString": {"id": "other"}}])
+def test_conflicting_onset_fields_do_not_satisfy_symptom_timing(fixture_dir, conflict):
+    path = fixture_dir / "condition.json"
+    condition = json.loads(path.read_text())
+    condition.update(onsetDateTime="2026-09-15", **conflict)
+    path.write_text(json.dumps(condition))
+
+    graph = build_workflow(fixture_dir=fixture_dir)
+    result = graph.invoke(REQUEST, config=CONFIG, version="v2").value["result"]
+    timing = next(finding for finding in result.findings if finding.policy.criterion_id == "symptom-timing")
+
+    assert result.status == "AWAITING_REVIEW"
+    assert result.recommendation == "NEEDS_MORE_INFORMATION"
+    assert timing.status == "INSUFFICIENT_EVIDENCE"
+    assert timing.evidence == ()
+    assert "Reconcile the conflicting onset fields" in timing.missing_information
+    assert {"onsetDateTime", *conflict} <= {source.field_path for source in result.source_records}
+
+
+def test_unsupported_policy_version_leaves_the_case_for_human_review(tmp_path):
+    policy = json.loads(Path("knee_mri_policy.json").read_text())
+    policy["version"] = "2"
+    path = tmp_path / "different_version.json"
+    path.write_text(json.dumps(policy))
+
+    output = build_workflow(policy_paths=(path,)).invoke(REQUEST, config=CONFIG, version="v2")
+    result = output.value["result"]
+
+    assert result.recommendation == "REFER_FOR_HUMAN_REVIEW"
+    assert result.findings == result.retrieved_passages == result.errors == ()
+
+
+def test_assessment_rejects_irrelevant_retrieval_hits_even_with_expected_criterion_ids(monkeypatch):
+    chunks = load_policy_chunks((Path("knee_mri_policy.json"),))
+    wrong_service = tuple(replace(chunk, service="Shoulder MRI") for chunk in chunks)
+    monkeypatch.setattr(nodes, "retrieve_review_policy", lambda *_: wrong_service)
+
+    output = build_workflow().invoke(REQUEST, config=CONFIG, version="v2")
+    result = output.value["result"]
+
+    assert result.status == "FAILED"
+    assert result.errors == ("EVIDENCE_REVIEW_FAILED",)
+    assert result.findings == result.retrieved_passages == ()
+    assert result.recommendation is None
+    assert not output.interrupts
+
+
+def test_retriever_runtime_error_returns_only_a_structured_failure(monkeypatch):
+    def unavailable(*_):
+        raise RuntimeError("private runtime diagnostic")
+
+    monkeypatch.setattr(nodes, "retrieve_review_policy", unavailable)
+    output = build_workflow().invoke(REQUEST, config=CONFIG, version="v2")
+    result = output.value["result"]
+
+    assert result.status == "FAILED"
+    assert result.errors == ("POLICY_RETRIEVAL_FAILED",)
+    assert result.recommendation is None
+    assert not output.interrupts
+    assert "private runtime diagnostic" not in result.model_dump_json()
+
+
+@pytest.mark.parametrize("fault", ["missing criterion", "unsupported quote"])
+def test_invalid_assessment_output_fails_before_the_review_checkpoint(fixture_dir, monkeypatch, fault):
+    path = fixture_dir / "condition.json"
+    condition = json.loads(path.read_text())
+    condition["onsetDateTime"] = "2026-09-15"
+    path.write_text(json.dumps(condition))
+
+    def invalid_output(*args):
+        report = evaluate_review(*args)
+        first, *remaining = report.findings
+        findings = tuple(remaining) if fault == "missing criterion" else (
+            replace(first, criterion_text="Unverified criterion text"), *remaining
+        )
+        return replace(report, findings=findings)
+
+    monkeypatch.setattr(nodes, "evaluate_review", invalid_output)
+    graph = build_workflow(fixture_dir=fixture_dir)
+    output = graph.invoke(REQUEST, config=CONFIG, version="v2")
+    result = output.value["result"]
+
+    assert result.status == "FAILED"
+    assert result.errors == ("INVALID_OUTPUT",)
+    assert result.findings == ()
+    assert result.recommendation is None
+    assert not output.interrupts
+    assert graph.get_state(CONFIG).next == ()

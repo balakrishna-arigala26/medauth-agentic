@@ -114,7 +114,11 @@ class WorkflowResult(OutputModel):
     @model_validator(mode="after")
     def check_policy_sources(self) -> Self:
         passages = {(passage.citation, passage.text) for passage in self.retrieved_passages}
-        for finding in self.findings:
-            if (finding.policy, finding.criterion_text) not in passages:
-                raise ValueError("Each assessment must quote its cited retrieved policy passage")
+        assessments = {(finding.policy, finding.criterion_text) for finding in self.findings}
+        if not assessments <= passages:
+            raise ValueError("Each assessment must quote its cited retrieved policy passage")
+        if self.recommendation == "READY_FOR_REVIEW" and (
+            assessments != passages or len(self.findings) != len(passages)
+        ):
+            raise ValueError("A ready-for-review draft must assess each retrieved criterion exactly once")
         return self

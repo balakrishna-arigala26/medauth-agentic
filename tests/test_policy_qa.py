@@ -1,9 +1,11 @@
 import json
 import os
+import sys
 from dataclasses import replace
 
 import pytest
 
+from medauth import policy_qa
 from medauth.bm25_search import BM25PolicyIndex
 from medauth.hybrid_search import rank_policies
 from medauth.policy_qa import EVALUATION_FILE, METHODS, answer_policy, evaluate_policy_answers
@@ -69,6 +71,30 @@ def test_exact_synthetic_code_keeps_its_punctuation_in_the_quote():
     assert reply.status == "CITED_POLICY"
     assert reply.citation == card.citation
     assert reply.quote == "The checklist reference is DEMO-11.2."
+
+
+@pytest.mark.parametrize("failure", ["model load failed", "query encoding failed"])
+def test_model_failure_exits_without_emitting_a_policy_answer(monkeypatch, capsys, failure):
+    def embed(texts):
+        if len(texts) == 1:
+            raise RuntimeError(failure)
+        return [(1.0, 0.0) for _ in texts]
+
+    def load_embedder(**_):
+        if failure == "model load failed":
+            raise RuntimeError(failure)
+        return embed
+
+    monkeypatch.setattr(policy_qa, "local_embedder", load_embedder)
+    monkeypatch.setattr(sys, "argv", ["policy_qa", "--query", "Knee MRI"])
+
+    with pytest.raises(SystemExit) as error:
+        policy_qa.main()
+
+    captured = capsys.readouterr()
+    assert error.value.code == 2
+    assert captured.out == ""
+    assert failure in captured.err
 
 
 def test_evaluation_counts_raw_hits_and_checked_replies_separately():

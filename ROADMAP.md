@@ -522,6 +522,8 @@ Add a checkpoint and a clear review state. The workflow should pause for a revie
 
 #### Day 15: Error handling and safety tests
 
+Complete. Conflicting onset fields require clarification. The evaluator checks policy scope and version, and a ready draft must cover every retrieved criterion. The tests exercise retrieval failures, invalid draft output, and simulated MiniLM errors. [Day 15 verification](README.md#verify-the-day-15-failure-paths)
+
 Test missing data, contradictory synthetic evidence, irrelevant retrieved policy, model errors, and invalid structured output. The workflow should not silently convert uncertainty into certainty.
 
 #### Day 16: End-to-end workflow
@@ -740,7 +742,7 @@ Update this section as we progress.
 - [x] Phase 1 — Healthcare foundations
 - [x] Phase 2 — FHIR and APIs
 - [x] Phase 3 — RAG and retrieval evaluation
-- [ ] Phase 4 — LangGraph workflow (Days 12–14 complete)
+- [ ] Phase 4 — LangGraph workflow (Days 12–15 complete)
 - [ ] Phase 5 — API, quality, and delivery
 
 ### Daily checklist
@@ -758,7 +760,7 @@ Update this section as we progress.
 - [x] Day 12 — State and schemas
 - [x] Day 13 — Nodes and routing
 - [x] Day 14 — Human-review checkpoint
-- [ ] Day 15 — Error handling and safety tests
+- [x] Day 15 — Error handling and safety tests
 - [ ] Day 16 — End-to-end workflow
 - [ ] Day 17 — FastAPI endpoints
 - [ ] Day 18 — Audit trail and access-control design
@@ -781,6 +783,7 @@ Update this section as we progress.
 | 10 Dec 2026 | Day 12 | Verified typed state in a minimal LangGraph graph and validated cited draft results for both knee MRI fixture outcomes. | — | Day 13 workflow nodes and deterministic routing. |
 | 12 Dec 2026 | Day 13 | Connected the synthetic FHIR loader, policy retrieval, and evidence review with explicit routes for draft recommendations and structured failures. | — | Day 14 human-review checkpoint. |
 | 12 Dec 2026 | Day 14 | Added a review checkpoint, decision validation, and resume on the original workflow thread. Verified that invalid decisions leave the draft pending. | Checkpoints use in-memory storage. | Day 15 error handling and safety tests. |
+| 12 Dec 2026 | Day 15 | Checked conflicting onset evidence, policy applicability, and draft completeness. Verified structured failures and simulated model errors. | — | Day 16 end-to-end workflow verification. |
 
 ---
 

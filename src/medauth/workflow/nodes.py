@@ -47,9 +47,9 @@ def load_case(state: WorkflowState, *, fixture_dir: Path) -> dict[str, object]:
             evidence.condition_onset,
             evidence.condition_reason_reference,
         )
-        sources = tuple(dict.fromkeys(
-            SourceReference.model_validate(value.source) for value in values if value is not None
-        ))
+        references = [value.source for value in values if value is not None]
+        references.extend(evidence.condition_onset_conflict)
+        sources = tuple(SourceReference.model_validate(source) for source in dict.fromkeys(references))
     except (OSError, ValueError):
         # The source exception can include paths or raw values.
         return {"errors": ("SOURCE_LOAD_FAILED",)}
@@ -65,7 +65,7 @@ def retrieve_policy(state: WorkflowState, *, policy_paths: tuple[Path, ...]) -> 
     assert service is not None
     try:
         passages = retrieve_review_policy(service.value, load_policy_chunks(policy_paths))
-    except (OSError, ValueError):
+    except (OSError, ValueError, RuntimeError):
         return {"errors": ("POLICY_RETRIEVAL_FAILED",)}
     return {"retrieved_passages": passages}
 

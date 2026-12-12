@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Literal
 
 from .fhir.case_loader import FHIRCaseLoader
-from .fhir.case_summary import CaseSummary, Evidence, summarize_case
+from .fhir.case_summary import CaseSummary, Evidence, Source, summarize_case
 from .policy_search import PolicyChunk, PolicyCitation, load_policy_chunks, search_policies
 
 
@@ -33,23 +33,30 @@ class ReviewEvidence:
     documented_condition: Evidence[str] | None
     condition_onset: Evidence[str] | None
     condition_reason_reference: Evidence[str] | None
+    condition_onset_conflict: tuple[Source, ...] = ()
 
     @classmethod
     def from_summary(cls, summary: CaseSummary) -> "ReviewEvidence":
         return cls(
             summary.requested_service, summary.documented_condition,
             summary.condition_onset, summary.condition_reason_reference,
+            summary.condition_onset_conflict,
         )
+
+
+def _policy_applies(service: str, chunk: PolicyChunk) -> bool:
+    return (
+        " ".join(chunk.service.casefold().split()) == " ".join(service.casefold().split())
+        and (chunk.citation.policy_id, chunk.citation.version) == ("synthetic-knee-mri", "1")
+    )
 
 
 def retrieve_review_policy(service: str, chunks: tuple[PolicyChunk, ...]) -> tuple[PolicyChunk, ...]:
     """Select the policy version supported by the evidence rules."""
-    requested_service = " ".join(service.casefold().split())
     return tuple(
         hit.chunk
         for hit in search_policies(service, chunks)
-        if " ".join(hit.chunk.service.casefold().split()) == requested_service
-        and (hit.chunk.citation.policy_id, hit.chunk.citation.version) == ("synthetic-knee-mri", "1")
+        if _policy_applies(service, hit.chunk)
     )
 
 
@@ -60,22 +67,25 @@ def evaluate_review(
     service = evidence.requested_service
     if service is None or not applicable:
         return EvidenceReview(case_id, "NO_APPLICABLE_POLICY")
+    if not all(_policy_applies(service.value, chunk) for chunk in applicable):
+        raise ValueError("Retrieved policy does not match the requested service or supported version")
 
     condition = evidence.documented_condition
     reason = evidence.condition_reason_reference
     onset = evidence.condition_onset
+    timing_evidence = (onset, reason) if onset and reason and not evidence.condition_onset_conflict else ()
+    timing_request = "Provide documentation of when the knee symptoms started or how long they lasted."
+    if evidence.condition_onset_conflict and reason:
+        timing_request = "Reconcile the conflicting onset fields and document when the symptoms started."
     rules = {
-        "symptom-timing": (
-            (onset, reason) if onset and reason else (),
-            "Provide documentation of when the knee symptoms started or how long they lasted.",
-        ),
+        "symptom-timing": (timing_evidence, timing_request),
         "clinical-reason": (
             (condition, reason) if condition and reason else (),
             "Provide a diagnosis or clinical reason linked to the service request.",
         ),
         "requested-service": ((service,), None),
     }
-    if {chunk.citation.criterion_id for chunk in applicable} != rules.keys():
+    if len(applicable) != len(rules) or {chunk.citation.criterion_id for chunk in applicable} != rules.keys():
         raise ValueError("Knee MRI policy criteria do not match the supported version 1 rules")
 
     findings = []

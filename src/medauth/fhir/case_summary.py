@@ -44,6 +44,7 @@ class CaseSummary:
     missing_evidence: tuple[str, ...]
     condition_onset: Evidence[str] | None = None
     condition_reason_reference: Evidence[str] | None = None
+    condition_onset_conflict: tuple[Source, ...] = ()
 
 
 def _source(resource: dict[str, Any], path: str) -> Source:
@@ -136,6 +137,18 @@ def _condition_onset(condition: dict[str, Any]) -> Evidence[str] | None:
     return Evidence(onset, _source(condition, path))
 
 
+def _condition_onset_conflict(condition: dict[str, Any]) -> tuple[Source, ...]:
+    # FHIR R4 permits a single onset[x] choice, including extension-only primitives.
+    choices = ("onsetDateTime", "onsetAge", "onsetPeriod", "onsetRange", "onsetString")
+    paths = []
+    for choice in choices:
+        if condition.get(choice) is not None:
+            paths.append(choice)
+        elif choice in ("onsetDateTime", "onsetString") and condition.get(f"_{choice}") is not None:
+            paths.append(f"_{choice}")
+    return tuple(_source(condition, path) for path in paths) if len(paths) > 1 else ()
+
+
 def _condition_reason_reference(
     service_request: dict[str, Any], condition: dict[str, Any],
 ) -> Evidence[str] | None:
@@ -173,6 +186,7 @@ def summarize_case(case: dict[str, Any], *, case_id: str) -> CaseSummary:
         else None
     )
     clinical_notes = _clinical_notes(case["document_reference"])
+    onset_conflict = _condition_onset_conflict(condition)
 
     evidence = {
         "requested_service": requested_service,
@@ -193,8 +207,9 @@ def summarize_case(case: dict[str, Any], *, case_id: str) -> CaseSummary:
         mobility_score=mobility_score,
         clinical_notes=clinical_notes,
         missing_evidence=tuple(name for name, item in evidence.items() if not item),
-        condition_onset=_condition_onset(condition),
+        condition_onset=None if onset_conflict else _condition_onset(condition),
         condition_reason_reference=_condition_reason_reference(service_request, condition),
+        condition_onset_conflict=onset_conflict,
     )
 
 
