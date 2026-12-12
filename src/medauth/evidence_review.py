@@ -27,25 +27,43 @@ class EvidenceReview:
     findings: tuple[CriterionFinding, ...] = ()
 
 
-def review_case(summary: CaseSummary, chunks: tuple[PolicyChunk, ...]) -> EvidenceReview:
-    """Retrieve the supported policy for the requested service and apply its rules."""
-    service = summary.requested_service
-    if service is None:
-        return EvidenceReview(summary.case_id, "NO_APPLICABLE_POLICY")
+@dataclass(frozen=True)
+class ReviewEvidence:
+    requested_service: Evidence[str] | None
+    documented_condition: Evidence[str] | None
+    condition_onset: Evidence[str] | None
+    condition_reason_reference: Evidence[str] | None
 
-    requested_service = " ".join(service.value.casefold().split())
-    applicable = [
+    @classmethod
+    def from_summary(cls, summary: CaseSummary) -> "ReviewEvidence":
+        return cls(
+            summary.requested_service, summary.documented_condition,
+            summary.condition_onset, summary.condition_reason_reference,
+        )
+
+
+def retrieve_review_policy(service: str, chunks: tuple[PolicyChunk, ...]) -> tuple[PolicyChunk, ...]:
+    """Select the policy version supported by the evidence rules."""
+    requested_service = " ".join(service.casefold().split())
+    return tuple(
         hit.chunk
-        for hit in search_policies(service.value, chunks)
+        for hit in search_policies(service, chunks)
         if " ".join(hit.chunk.service.casefold().split()) == requested_service
         and (hit.chunk.citation.policy_id, hit.chunk.citation.version) == ("synthetic-knee-mri", "1")
-    ]
-    if not applicable:
-        return EvidenceReview(summary.case_id, "NO_APPLICABLE_POLICY")
+    )
 
-    condition = summary.documented_condition
-    reason = summary.condition_reason_reference
-    onset = summary.condition_onset
+
+def evaluate_review(
+    case_id: str, evidence: ReviewEvidence, applicable: tuple[PolicyChunk, ...]
+) -> EvidenceReview:
+    """Apply the rules to the selected policy and the cited case evidence."""
+    service = evidence.requested_service
+    if service is None or not applicable:
+        return EvidenceReview(case_id, "NO_APPLICABLE_POLICY")
+
+    condition = evidence.documented_condition
+    reason = evidence.condition_reason_reference
+    onset = evidence.condition_onset
     rules = {
         "symptom-timing": (
             (onset, reason) if onset and reason else (),
@@ -62,14 +80,14 @@ def review_case(summary: CaseSummary, chunks: tuple[PolicyChunk, ...]) -> Eviden
 
     findings = []
     for chunk in applicable:
-        evidence, missing_information = rules[chunk.citation.criterion_id]
+        cited_evidence, missing_information = rules[chunk.citation.criterion_id]
         findings.append(
             CriterionFinding(
                 policy=chunk.citation,
                 criterion_text=chunk.text,
-                status="MET" if evidence else "INSUFFICIENT_EVIDENCE",
-                evidence=evidence,
-                missing_information=None if evidence else missing_information,
+                status="MET" if cited_evidence else "INSUFFICIENT_EVIDENCE",
+                evidence=cited_evidence,
+                missing_information=None if cited_evidence else missing_information,
             )
         )
 
@@ -78,7 +96,14 @@ def review_case(summary: CaseSummary, chunks: tuple[PolicyChunk, ...]) -> Eviden
         if all(finding.status == "MET" for finding in findings)
         else "NEEDS_MORE_INFORMATION"
     )
-    return EvidenceReview(summary.case_id, status, tuple(findings))
+    return EvidenceReview(case_id, status, tuple(findings))
+
+
+def review_case(summary: CaseSummary, chunks: tuple[PolicyChunk, ...]) -> EvidenceReview:
+    """Retrieve the supported policy for the requested service and apply its rules."""
+    service = summary.requested_service
+    applicable = retrieve_review_policy(service.value, chunks) if service else ()
+    return evaluate_review(summary.case_id, ReviewEvidence.from_summary(summary), applicable)
 
 
 def main() -> None:

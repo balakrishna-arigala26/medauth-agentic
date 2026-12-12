@@ -5,7 +5,7 @@
 > **Target duration:** 21 focused days (adjustable)\
 > **Suggested pace:** 2–3 focused hours per day\
 > **Audience:** A Python/GenAI learner aiming for Healthcare AI Engineer, GenAI Engineer, or Healthcare AI Solutions Engineer roles\
-> **Version:** 1.1 — repository status updated 29 November 2026\
+> **Version:** 1.1 — repository status updated 12 December 2026\
 > **Primary target roles:** Healthcare AI/GenAI Engineer (Optum-style), Forward Deployed / Healthcare AI Solutions Engineer (Deloitte-style)\
 > **Working rule:** One lesson at a time; apply for jobs while learning; do not wait for the project to be finished before applying.
 
@@ -185,7 +185,7 @@ Keep the stack small. Versions and APIs can change, so check official documentat
 | Area | Initial choice | Notes |
 |---|---|---|
 | Language | Python 3.12+ | The repository pins Python 3.12 for development |
-| Data validation | Dataclasses for the internal summary, Pydantic planned for API schemas | Check the FHIR fields the demo consumes before constructing the summary |
+| Data validation | Dataclasses for the FHIR summary and Pydantic for workflow output | Check the FHIR fields the demo consumes before constructing the summary |
 | FHIR | FHIR R4 sample resources; `fhir.resources` if compatible | Validate examples against the library and FHIR version |
 | HTTP client | `httpx` | Call a local/test FHIR API or use fixtures initially |
 | SQL persistence | SQLite first; SQLAlchemy optional/when useful | Keep the first version local and simple; PostgreSQL is an optional extension |
@@ -496,9 +496,13 @@ Milestone 2: a repeatable healthcare-policy RAG pipeline with a small evaluation
 
 #### Day 12: Workflow state and schemas
 
+Complete. The typed state accepts partial node updates, and the Pydantic result validates evidence citations, draft recommendations, and structured errors. The checks load the existing synthetic knee MRI case and run a minimal LangGraph graph. [Day 12 verification](README.md#verify-the-day-12-workflow-schemas)
+
 Define typed workflow state and Pydantic output schemas. Include request ID, source records, retrieved passages, criteria evaluation, missing information, current status, and errors. Keep sensitive/raw content out of state when it is not necessary.
 
 #### Day 13: Nodes and deterministic routing
+
+Complete. A single graph loads the synthetic FHIR case, retrieves the supported policy, evaluates the criteria, and returns a validated draft or structured failure. [Day 13 demo](README.md#run-the-day-13-synthetic-workflow)
 
 Implement simple nodes such as:
 1. Validate request
@@ -734,7 +738,7 @@ Update this section as we progress.
 - [x] Phase 1 — Healthcare foundations
 - [x] Phase 2 — FHIR and APIs
 - [x] Phase 3 — RAG and retrieval evaluation
-- [ ] Phase 4 — LangGraph workflow
+- [ ] Phase 4 — LangGraph workflow (Days 12–13 complete)
 - [ ] Phase 5 — API, quality, and delivery
 
 ### Daily checklist
@@ -749,8 +753,8 @@ Update this section as we progress.
 - [x] Day 9 — Vector search and tests
 - [x] Day 10 — BM25 and hybrid retrieval
 - [x] Day 11 — Citations, abstention, evaluation
-- [ ] Day 12 — State and schemas
-- [ ] Day 13 — Nodes and routing
+- [x] Day 12 — State and schemas
+- [x] Day 13 — Nodes and routing
 - [ ] Day 14 — Human-review checkpoint
 - [ ] Day 15 — Error handling and safety tests
 - [ ] Day 16 — End-to-end workflow
@@ -772,6 +776,8 @@ Update this section as we progress.
 | 10 Dec 2026 | Day 9 | Added local MiniLM vector search and compared it with keyword search. Both passed the same six labeled queries. | Short queries without the service name can fall below the vector cutoff. | Day 10 BM25 and hybrid retrieval. |
 | 10 Dec 2026 | Day 10 | Added BM25 and reciprocal rank fusion. Keyword, vector, BM25, and hybrid search each passed all six shared queries. | Hybrid search carried forward an out-of-scope BM25 match for `Shoulder MRI`. | Day 11 citations, abstention, and evaluation. |
 | 10 Dec 2026 | Day 11 | Added exact policy quotes, service checks, and a 13-question comparison for all four methods. All four answer paths abstained on `Shoulder MRI`. | Evaluation covers two synthetic policies. | Day 12 workflow state and schemas. |
+| 10 Dec 2026 | Day 12 | Verified typed state in a minimal LangGraph graph and validated cited draft results for both knee MRI fixture outcomes. | — | Day 13 workflow nodes and deterministic routing. |
+| 12 Dec 2026 | Day 13 | Connected the synthetic FHIR loader, policy retrieval, and evidence review with explicit routes for draft recommendations and structured failures. | — | Day 14 human-review checkpoint. |
 
 ---
 

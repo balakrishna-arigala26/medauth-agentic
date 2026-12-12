@@ -6,7 +6,7 @@ MedAuth-Agentic explores how healthcare domain knowledge, structured healthcare 
 
 The project is being developed incrementally using **synthetic healthcare data only**.
 
-> **Current status (10 December 2026)** — Phase 3 is complete. The Day 11 demo compares four search methods on 13 synthetic questions and checks the requested service before quoting a policy. Day 12 starts the LangGraph workflow. [Project roadmap](ROADMAP.md)
+> **Current status (12 December 2026)** — Day 13 is complete. The synthetic prior-authorization workflow validates requests, retrieves policies, and produces cited drafts. Day 14 adds the human-review checkpoint. [Project roadmap](ROADMAP.md)
 
 ---
 
@@ -65,7 +65,7 @@ The project is being developed incrementally using **synthetic healthcare data o
 | **Phase 1** | Healthcare domain, privacy, terminology, and standards | **Completed — learning and documentation** |
 | **Phase 2** | FHIR resources, APIs, validation, SQL, and HL7 v2/X12 orientation | **Complete — Days 4–7** |
 | **Phase 3** | Retrieval-Augmented Generation (RAG) and retrieval evaluation | **Complete — Days 8–11** |
-| **Phase 4** | LangGraph workflow and human review | **Planned** |
+| **Phase 4** | LangGraph workflow and human review | **In progress — Day 13 complete** |
 | **Phase 5** | API, persistence, quality, and delivery | **Planned** |
 
 
@@ -327,6 +327,31 @@ The [13 labeled synthetic questions](data/synthetic_policy_evaluation.json) incl
 | Day 10 hybrid | 10/13 | 13/13 | 6/6 |
 
 For `Shoulder MRI`, keyword, BM25, and hybrid initially retrieved a knee MRI card. Vector search returned no hit. All four answer paths abstained without a citation after the service check. For the hearing test copayment question, all four raw searches found the hearing symptoms card. Removing the service phrase from the question left a copayment query, which none of the four could support. These results cover two synthetic policies and the questions listed above.
+
+---
+
+## Verify the Day 12 workflow schemas
+
+[`WorkflowState`](src/medauth/workflow/state.py) defines the fields LangGraph nodes can update. [`WorkflowResult`](src/medauth/schemas.py) validates the status, cited criterion findings, missing information, and draft recommendation. State carries FHIR references and selected evidence. Failures use structured error codes. [LangGraph state API](https://docs.langchain.com/oss/python/langgraph/graph-api#state)
+
+The tests run a minimal graph with the typed state and convert the synthetic knee MRI evidence review into a validated JSON result. They also check that invalid statuses and unsupported policy quotes are rejected.
+
+```bash
+uv run --locked python -m pytest -q tests/test_workflow_schemas.py
+```
+
+---
+
+## Run the Day 13 synthetic workflow
+
+```bash
+uv run --locked python -m medauth.workflow.graph
+uv run --locked python -m pytest -q tests/test_workflow.py
+```
+
+The default knee MRI fixture produces a `NEEDS_MORE_INFORMATION` draft because symptom timing is missing. A fixture with a structured onset on the linked condition produces `READY_FOR_REVIEW`. A service without a supported policy produces `REFER_FOR_HUMAN_REVIEW`. These drafts have status `AWAITING_REVIEW`. Invalid requests and unavailable sources return `FAILED` with an error code and exit status 1.
+
+The graph retains selected FHIR facts and citations. Clinical note text stays outside graph state. Day 14 adds the checkpoint that lets a reviewer act on the draft. [LangGraph conditional edges](https://docs.langchain.com/oss/python/langgraph/graph-api#conditional-edges)
 
 ---
 
