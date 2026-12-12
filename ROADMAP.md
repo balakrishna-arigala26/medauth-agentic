@@ -528,6 +528,8 @@ Test missing data, contradictory synthetic evidence, irrelevant retrieved policy
 
 #### Day 16: End-to-end workflow
 
+Complete. The three CLI scenarios verified the cited ready draft and resumed review, the cited missing-information draft, and structured failure before review. [Day 16 verification](README.md#run-the-day-16-end-to-end-checks)
+
 Connect FHIR/data loading, retrieval, evaluation, citations, and review checkpoint. Run at least three synthetic cases: one with sufficient evidence, one with missing evidence, and one with a retrieval or validation failure.
 
 Milestone 3: a working, controlled workflow that prepares recommendations for human review.
@@ -742,7 +744,7 @@ Update this section as we progress.
 - [x] Phase 1 — Healthcare foundations
 - [x] Phase 2 — FHIR and APIs
 - [x] Phase 3 — RAG and retrieval evaluation
-- [ ] Phase 4 — LangGraph workflow (Days 12–15 complete)
+- [x] Phase 4 — LangGraph workflow
 - [ ] Phase 5 — API, quality, and delivery
 
 ### Daily checklist
@@ -761,7 +763,7 @@ Update this section as we progress.
 - [x] Day 13 — Nodes and routing
 - [x] Day 14 — Human-review checkpoint
 - [x] Day 15 — Error handling and safety tests
-- [ ] Day 16 — End-to-end workflow
+- [x] Day 16 — End-to-end workflow
 - [ ] Day 17 — FastAPI endpoints
 - [ ] Day 18 — Audit trail and access-control design
 - [ ] Day 19 — Automated tests
@@ -784,6 +786,7 @@ Update this section as we progress.
 | 12 Dec 2026 | Day 13 | Connected the synthetic FHIR loader, policy retrieval, and evidence review with explicit routes for draft recommendations and structured failures. | — | Day 14 human-review checkpoint. |
 | 12 Dec 2026 | Day 14 | Added a review checkpoint, decision validation, and resume on the original workflow thread. Verified that invalid decisions leave the draft pending. | Checkpoints use in-memory storage. | Day 15 error handling and safety tests. |
 | 12 Dec 2026 | Day 15 | Checked conflicting onset evidence, policy applicability, and draft completeness. Verified structured failures and simulated model errors. | — | Day 16 end-to-end workflow verification. |
+| 12 Dec 2026 | Day 16 | Verified sufficient evidence, missing information, and invalid requests through the CLI. The ready case recorded a reviewer decision and preserved its original citations. Completed Phase 4. | — | Day 17 FastAPI endpoints. |
 
 ---
 

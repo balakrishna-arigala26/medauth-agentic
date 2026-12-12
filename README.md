@@ -6,7 +6,7 @@ MedAuth-Agentic explores how healthcare domain knowledge, structured healthcare 
 
 The project is being developed incrementally using **synthetic healthcare data only**.
 
-> **Current status (12 December 2026)** — Day 15 is complete. The workflow checks conflicting onset evidence, policy applicability, and draft completeness. Day 16 verifies the full workflow across synthetic cases. [Project roadmap](ROADMAP.md)
+> **Current status (12 December 2026)** — Phase 4 is complete through Day 16. Three synthetic CLI scenarios verified cited drafts, human review, and structured failure. Day 17 starts the FastAPI endpoints. [Project roadmap](ROADMAP.md)
 
 ---
 
@@ -65,7 +65,7 @@ The project is being developed incrementally using **synthetic healthcare data o
 | **Phase 1** | Healthcare domain, privacy, terminology, and standards | **Completed — learning and documentation** |
 | **Phase 2** | FHIR resources, APIs, validation, SQL, and HL7 v2/X12 orientation | **Complete — Days 4–7** |
 | **Phase 3** | Retrieval-Augmented Generation (RAG) and retrieval evaluation | **Complete — Days 8–11** |
-| **Phase 4** | LangGraph workflow and human review | **In progress — Day 15 complete** |
+| **Phase 4** | LangGraph workflow and human review | **Complete — Days 12–16** |
 | **Phase 5** | API, persistence, quality, and delivery | **Planned** |
 
 
@@ -378,6 +378,20 @@ uv run --locked python -m pytest -q tests/test_workflow.py tests/test_workflow_s
 - A condition with multiple onset fields produces `NEEDS_MORE_INFORMATION`. The result points the reviewer to the conflicting fields. [FHIR R4 Condition](https://hl7.org/fhir/R4/condition.html)
 - A request with no supported policy is referred to a human. A policy returned to the evaluator with the wrong service or version, a retrieval runtime failure, or an invalid draft ends with a structured error before the review checkpoint.
 - The optional MiniLM policy Q&A tests simulate model loading and query encoding failures and verify that the command exits without emitting a policy answer.
+
+---
+
+## Run the Day 16 end-to-end checks
+
+```bash
+uv run --locked python -m pytest -q tests/test_workflow_cli.py
+```
+
+| Synthetic request | Expected CLI result |
+|---|---|
+| `SYN-E2E-READY` with documented onset | `READY_FOR_REVIEW` with three cited findings. Review resumes and records `APPROVE_DRAFT`. |
+| `SYN-E2E-MISSING` with missing onset | `NEEDS_MORE_INFORMATION` with a cited timing criterion and a specific request for documentation. |
+| `SYN-E2E-INVALID` with an invalid patient reference | `FAILED` with `INVALID_REQUEST` and exit status `1`. Review is bypassed. |
 
 ---
 
