@@ -516,6 +516,8 @@ Use conditional routes for validation failure, insufficient evidence, retrieval 
 
 #### Day 14: Human-in-the-loop review
 
+Complete. The workflow pauses in `AWAITING_REVIEW` and records the reviewer’s action and optional comment when the same thread resumes. Checkpoints for the local demo are held in memory. [Day 14 demo](README.md#run-the-day-14-human-review-checkpoint)
+
 Add a checkpoint and a clear review state. The workflow should pause for a reviewer to approve the draft, request more information, or return it for correction. Use the supported checkpointing/interrupt pattern for the LangGraph version installed; verify current API usage against official documentation.
 
 #### Day 15: Error handling and safety tests
@@ -738,7 +740,7 @@ Update this section as we progress.
 - [x] Phase 1 — Healthcare foundations
 - [x] Phase 2 — FHIR and APIs
 - [x] Phase 3 — RAG and retrieval evaluation
-- [ ] Phase 4 — LangGraph workflow (Days 12–13 complete)
+- [ ] Phase 4 — LangGraph workflow (Days 12–14 complete)
 - [ ] Phase 5 — API, quality, and delivery
 
 ### Daily checklist
@@ -755,7 +757,7 @@ Update this section as we progress.
 - [x] Day 11 — Citations, abstention, evaluation
 - [x] Day 12 — State and schemas
 - [x] Day 13 — Nodes and routing
-- [ ] Day 14 — Human-review checkpoint
+- [x] Day 14 — Human-review checkpoint
 - [ ] Day 15 — Error handling and safety tests
 - [ ] Day 16 — End-to-end workflow
 - [ ] Day 17 — FastAPI endpoints
@@ -778,6 +780,7 @@ Update this section as we progress.
 | 10 Dec 2026 | Day 11 | Added exact policy quotes, service checks, and a 13-question comparison for all four methods. All four answer paths abstained on `Shoulder MRI`. | Evaluation covers two synthetic policies. | Day 12 workflow state and schemas. |
 | 10 Dec 2026 | Day 12 | Verified typed state in a minimal LangGraph graph and validated cited draft results for both knee MRI fixture outcomes. | — | Day 13 workflow nodes and deterministic routing. |
 | 12 Dec 2026 | Day 13 | Connected the synthetic FHIR loader, policy retrieval, and evidence review with explicit routes for draft recommendations and structured failures. | — | Day 14 human-review checkpoint. |
+| 12 Dec 2026 | Day 14 | Added a review checkpoint, decision validation, and resume on the original workflow thread. Verified that invalid decisions leave the draft pending. | Checkpoints use in-memory storage. | Day 15 error handling and safety tests. |
 
 ---
 

@@ -9,6 +9,7 @@ NonBlankText = Annotated[str, StringConstraints(strict=True, pattern=r"\S")]
 WorkflowStatus = Literal["RECEIVED", "IN_PROGRESS", "AWAITING_REVIEW", "COMPLETED", "FAILED"]
 Recommendation = Literal["READY_FOR_REVIEW", "NEEDS_MORE_INFORMATION", "REFER_FOR_HUMAN_REVIEW"]
 CriterionStatus = Literal["MET", "NOT_MET", "INSUFFICIENT_EVIDENCE"]
+ReviewAction = Literal["APPROVE_DRAFT", "REQUEST_MORE_INFORMATION", "RETURN_FOR_CORRECTION"]
 WorkflowErrorCode = Literal[
     "INVALID_REQUEST",
     "SOURCE_LOAD_FAILED",
@@ -65,6 +66,13 @@ class CriterionAssessment(OutputModel):
         return self
 
 
+class ReviewerDecision(OutputModel):
+    """The reviewer's disposition of the draft and optional comment."""
+
+    decision: ReviewAction
+    comment: NonBlankText | None = None
+
+
 class WorkflowResult(OutputModel):
     """A status report and optional draft recommendation for human review."""
 
@@ -76,6 +84,7 @@ class WorkflowResult(OutputModel):
     missing_information: tuple[NonBlankText, ...] = ()
     recommendation: Recommendation | None = None
     errors: tuple[WorkflowErrorCode, ...] = ()
+    reviewer_decision: ReviewerDecision | None = None
 
     @model_validator(mode="after")
     def check_status(self) -> Self:
@@ -88,6 +97,8 @@ class WorkflowResult(OutputModel):
             raise ValueError("Only a failed workflow can report error codes")
         if self.status in ("AWAITING_REVIEW", "COMPLETED") and self.recommendation is None:
             raise ValueError("A reviewable or completed workflow requires a draft recommendation")
+        if (self.status == "COMPLETED") != (self.reviewer_decision is not None):
+            raise ValueError("A reviewer decision is required exactly when the review is completed")
         if self.recommendation == "READY_FOR_REVIEW" and (
             self.missing_information
             or not self.findings

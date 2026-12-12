@@ -2,14 +2,23 @@
 
 import re
 from pathlib import Path
+from typing import get_args
 
+from langgraph.types import interrupt
 from pydantic import ValidationError
 
 from medauth.evidence_review import ReviewEvidence, evaluate_review, retrieve_review_policy
 from medauth.fhir.case_loader import FHIRCaseLoader
 from medauth.fhir.case_summary import summarize_case
 from medauth.policy_search import load_policy_chunks
-from medauth.schemas import CriterionAssessment, Recommendation, SourceReference, WorkflowResult
+from medauth.schemas import (
+    CriterionAssessment,
+    Recommendation,
+    ReviewAction,
+    ReviewerDecision,
+    SourceReference,
+    WorkflowResult,
+)
 from medauth.workflow.state import WorkflowState
 
 
@@ -102,3 +111,24 @@ def prepare_result(
         "recommendation": result.recommendation,
         "errors": result.errors,
     }
+
+
+def review_draft(state: WorkflowState) -> dict[str, object]:
+    draft = state["result"]
+    response = interrupt({
+        "request_id": draft.request_id,
+        "recommendation": draft.recommendation,
+        "allowed_decisions": list(get_args(ReviewAction)),
+        "validation_error": state.get("review_error"),
+    })
+    try:
+        review = ReviewerDecision.model_validate(response)
+    except ValidationError:
+        return {"review_error": "Choose a supported decision and supply a nonblank comment if included."}
+
+    result = WorkflowResult.model_validate({
+        **draft.model_dump(),
+        "status": "COMPLETED",
+        "reviewer_decision": review,
+    })
+    return {"result": result, "status": result.status, "review_error": None}

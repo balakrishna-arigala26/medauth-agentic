@@ -35,3 +35,4 @@ class WorkflowState(WorkflowInput, total=False):
     recommendation: Recommendation | None
     errors: tuple[WorkflowErrorCode, ...]
     result: WorkflowResult
+    review_error: str | None
