@@ -6,7 +6,7 @@ MedAuth-Agentic explores how healthcare domain knowledge, structured healthcare 
 
 The project is being developed incrementally using **synthetic healthcare data only**.
 
-> **Current status (12 December 2026)** — Phase 4 is complete through Day 16. Three synthetic CLI scenarios verified cited drafts, human review, and structured failure. Day 17 starts the FastAPI endpoints. [Project roadmap](ROADMAP.md)
+> **Current status (13 December 2026)** — Day 17 is complete. The [local FastAPI demo](#run-the-day-17-api) supports submission, status checks and human review. Day 18 covers persistence, audit events and access-control design. [Project roadmap](ROADMAP.md)
 
 ---
 
@@ -66,7 +66,7 @@ The project is being developed incrementally using **synthetic healthcare data o
 | **Phase 2** | FHIR resources, APIs, validation, SQL, and HL7 v2/X12 orientation | **Complete — Days 4–7** |
 | **Phase 3** | Retrieval-Augmented Generation (RAG) and retrieval evaluation | **Complete — Days 8–11** |
 | **Phase 4** | LangGraph workflow and human review | **Complete — Days 12–16** |
-| **Phase 5** | API, persistence, quality, and delivery | **Planned** |
+| **Phase 5** | API, persistence, quality, and delivery | **In progress — Day 17 complete** |
 
 
 ---
@@ -392,6 +392,50 @@ uv run --locked python -m pytest -q tests/test_workflow_cli.py
 | `SYN-E2E-READY` with documented onset | `READY_FOR_REVIEW` with three cited findings. Review resumes and records `APPROVE_DRAFT`. |
 | `SYN-E2E-MISSING` with missing onset | `NEEDS_MORE_INFORMATION` with a cited timing criterion and a specific request for documentation. |
 | `SYN-E2E-INVALID` with an invalid patient reference | `FAILED` with `INVALID_REQUEST` and exit status `1`. Review is bypassed. |
+
+---
+
+## Run the Day 17 API
+
+From the repository root, start one local worker. Use synthetic inputs only.
+There is no authentication. Anyone with access to the server can read or review a draft.
+LangGraph checkpoints live in memory and disappear on restart or reload.
+
+```bash
+uv run --locked uvicorn medauth.api:app --host 127.0.0.1 --port 8000
+```
+
+Open [Swagger UI](http://127.0.0.1:8000/docs) or run these commands in a second terminal.
+
+```bash
+base=http://127.0.0.1:8000
+curl -sS "$base/health"
+curl -sS "$base/prior-auth/submit" -H 'Content-Type: application/json' \
+  -d '{"request_id":"SYN-001","patient_reference":"Patient/patient-demo-001"}'
+curl -sS "$base/prior-auth/SYN-001/status"
+curl -sS "$base/prior-auth/SYN-001/review" -H 'Content-Type: application/json' \
+  -d '{"decision":"REQUEST_MORE_INFORMATION","comment":"Please document symptom onset."}'
+curl -sS "$base/prior-auth/SYN-001/status"
+```
+
+Submission returns HTTP 201 and a cited draft. The bundled case lacks symptom timing,
+so its status is `AWAITING_REVIEW` and its recommendation is `NEEDS_MORE_INFORMATION`.
+A review records one decision and changes the status to `COMPLETED`, preserving the draft.
+The other decisions are `APPROVE_DRAFT` and `RETURN_FOR_CORRECTION`. These actions
+record a draft review only. They do not authorize care or contact a payer.
+
+Use a fresh ID for each submission. After `SYN-`, use 1–60 letters or digits
+with optional hyphens or underscores after the first character. Only the demo patient
+above is supported. Comments are optional and must contain non-whitespace text if supplied.
+
+| HTTP status | Meaning |
+|---|---|
+| 404 | Unknown request ID |
+| 409 | Duplicate submission or request no longer awaiting review |
+| 422 | Invalid ID, patient reference or body |
+| 500 | Workflow or server failure. A recorded failure is available from the status route with safe error codes. |
+
+Run the API tests with `uv run --locked python -m pytest -q tests/test_api.py`.
 
 ---
 

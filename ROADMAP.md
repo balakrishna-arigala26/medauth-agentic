@@ -538,7 +538,8 @@ Milestone 3: a working, controlled workflow that prepares recommendations for hu
 
 #### Day 17: FastAPI endpoints
 
-Implement and document a minimal API, for example:
+Complete. [Run the local API](README.md#run-the-day-17-api) with these routes.
+
 - `POST /prior-auth/submit`
 - `GET /prior-auth/{request_id}/status`
 - `POST /prior-auth/{request_id}/review`
@@ -548,7 +549,7 @@ Use synthetic request IDs. Validate inputs and outputs, return sensible HTTP sta
 
 #### Day 18: Audit trail and access-control design
 
-Record events such as submission, retrieval completion, workflow pause, reviewer action, and error. Avoid logging raw notes, full prompts, or more data than necessary. Document that production authorization and audit controls require a real security design.
+Persist workflow checkpoints and verify that pending reviews survive a restart. Record events such as submission, retrieval completion, workflow pause, reviewer action, and error. Avoid logging raw notes, full prompts, or more data than necessary. Document that production authorization and audit controls require a real security design.
 
 #### Day 19: Automated tests and developer experience
 
@@ -764,7 +765,7 @@ Update this section as we progress.
 - [x] Day 14 — Human-review checkpoint
 - [x] Day 15 — Error handling and safety tests
 - [x] Day 16 — End-to-end workflow
-- [ ] Day 17 — FastAPI endpoints
+- [x] Day 17 — FastAPI endpoints
 - [ ] Day 18 — Audit trail and access-control design
 - [ ] Day 19 — Automated tests
 - [ ] Day 20 — Docker / optional cloud deployment
@@ -787,6 +788,7 @@ Update this section as we progress.
 | 12 Dec 2026 | Day 14 | Added a review checkpoint, decision validation, and resume on the original workflow thread. Verified that invalid decisions leave the draft pending. | Checkpoints use in-memory storage. | Day 15 error handling and safety tests. |
 | 12 Dec 2026 | Day 15 | Checked conflicting onset evidence, policy applicability, and draft completeness. Verified structured failures and simulated model errors. | — | Day 16 end-to-end workflow verification. |
 | 12 Dec 2026 | Day 16 | Verified sufficient evidence, missing information, and invalid requests through the CLI. The ready case recorded a reviewer decision and preserved its original citations. Completed Phase 4. | — | Day 17 FastAPI endpoints. |
+| 13 Dec 2026 | Day 17 | Added four FastAPI routes and tested review, validation, failure handling and concurrent writes. | Single-worker, in-memory demo only. | Day 18 persistence, audit and access-control design. |
 
 ---
 
