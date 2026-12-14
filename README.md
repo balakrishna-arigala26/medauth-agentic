@@ -6,7 +6,7 @@ MedAuth-Agentic explores how healthcare domain knowledge, structured healthcare 
 
 The project is being developed incrementally using **synthetic healthcare data only**.
 
-> **Current status (13 December 2026)** — Day 17 is complete. The [local FastAPI demo](#run-the-day-17-api) supports submission, status checks and human review. Day 18 covers persistence, audit events and access-control design. [Project roadmap](ROADMAP.md)
+> **Current status (14 December 2026)** — Day 18 is complete. The [local FastAPI demo](#run-the-day-17-api) supports submission, status checks and human review. SQLite saves [checkpoints and audit events](docs/workflow_audit.md). Day 19 focuses on testing and developer tooling. [Project roadmap](ROADMAP.md)
 
 ---
 
@@ -32,7 +32,7 @@ The project is being developed incrementally using **synthetic healthcare data o
 | **Python dataclasses** | Typed internal case summary with FHIR source references |
 | **`fhir.resources`** | Planned option for FHIR resource validation, subject to R4 compatibility |
 | **Pydantic v2** | Input validation and data normalization |
-| **SQLite** | Local SQL exercise with the knee MRI summary. Workflow persistence and audit logging are planned. |
+| **SQLite** | Local SQL exercise with the knee MRI summary. The local API persists checkpoints and audit metadata. |
 | **Microsoft Presidio** | Demonstrate sensitive-information detection and redaction on synthetic text |
 | **Hybrid RAG** | Combine `rank-bm25` keyword search with `ChromaDB` vector retrieval |
 | **LangGraph** | Orchestrate workflow steps and human-review checkpoints |
@@ -66,7 +66,7 @@ The project is being developed incrementally using **synthetic healthcare data o
 | **Phase 2** | FHIR resources, APIs, validation, SQL, and HL7 v2/X12 orientation | **Complete — Days 4–7** |
 | **Phase 3** | Retrieval-Augmented Generation (RAG) and retrieval evaluation | **Complete — Days 8–11** |
 | **Phase 4** | LangGraph workflow and human review | **Complete — Days 12–16** |
-| **Phase 5** | API, persistence, quality, and delivery | **In progress — Day 17 complete** |
+| **Phase 5** | API, persistence, quality, and delivery | **In progress — Day 18 complete** |
 
 
 ---
@@ -365,7 +365,7 @@ uv run --locked python -m medauth.workflow.graph \
 
 The workflow pauses at `AWAITING_REVIEW`. Supplying a decision in the CLI resumes that checkpoint and prints the `COMPLETED` result with `reviewer_decision`, the original recommendation, and its citations. A reviewer can choose `APPROVE_DRAFT`, `REQUEST_MORE_INFORMATION`, or `RETURN_FOR_CORRECTION`. `COMPLETED` means the reviewer’s action has been recorded.
 
-Python callers use a fresh `thread_id` per request. Invoke with `version="v2"` to read the draft from `.value` and the pause prompt from `.interrupts`. Resume with `Command(resume={"decision": "APPROVE_DRAFT"})` on the same graph and thread. An invalid decision leaves the draft pending and prompts again. This demo stores checkpoints in memory for the lifetime of the graph. [LangGraph interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts)
+Python callers use a fresh `thread_id` per request. Invoke with `version="v2"` to read the draft from `.value` and the pause prompt from `.interrupts`. Resume with `Command(resume={"decision": "APPROVE_DRAFT"})` on the same graph and thread. An invalid decision leaves the draft pending and prompts again. The CLI stores checkpoints in memory for the lifetime of the graph. [LangGraph interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts)
 
 ---
 
@@ -399,7 +399,8 @@ uv run --locked python -m pytest -q tests/test_workflow_cli.py
 
 From the repository root, start one local worker. Use synthetic inputs only.
 There is no authentication. Anyone with access to the server can read or review a draft.
-LangGraph checkpoints live in memory and disappear on restart or reload.
+The API saves checkpoints in `data/medauth.sqlite3`. Request IDs remain reserved after restart.
+See [Day 18 recovery, audit queries and proposed access rules](docs/workflow_audit.md).
 
 ```bash
 uv run --locked uvicorn medauth.api:app --host 127.0.0.1 --port 8000
@@ -468,7 +469,7 @@ Sensitive-information detection and redaction tools can miss information. Redact
 
 ## 🧪 Current Limitations
 
-This is an educational portfolio project under development. The current runnable example is the synthetic FHIR case summary. Hybrid retrieval, workflow orchestration, persistence, and API endpoints remain planned.
+This is an educational portfolio project under development. The local API runs the synthetic workflow with SQLite persistence. Access controls remain a design proposal.
 
 The project does not make binding coverage decisions, replace clinical judgment, guarantee prior-authorization approval, or guarantee payment of subsequent claims.
 

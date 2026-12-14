@@ -1,6 +1,8 @@
 """Day 17 HTTP contract against the actual LangGraph checkpoints."""
 
 import json
+import sqlite3
+from contextlib import closing
 from concurrent.futures import ThreadPoolExecutor
 from shutil import copytree
 
@@ -18,8 +20,8 @@ DECISION = {"decision": "REQUEST_MORE_INFORMATION", "comment": "Please document 
 
 
 @pytest.fixture
-def client():
-    with TestClient(create_app()) as client:
+def client(tmp_path):
+    with TestClient(create_app(db_path=tmp_path / "test.sqlite3")) as client:
         yield client
 
 
@@ -55,7 +57,7 @@ def test_ready_draft_preserves_citations(tmp_path):
     fixtures = copytree("data/synthetic_fhir", tmp_path / "fixtures")
     condition = fixtures / "condition.json"
     condition.write_text(json.dumps({**json.loads(condition.read_text()), "onsetDateTime": "2026-09-15"}))
-    with TestClient(create_app(fixture_dir=fixtures)) as client:
+    with TestClient(create_app(db_path=tmp_path / "test.sqlite3", fixture_dir=fixtures)) as client:
         draft = client.post(SUBMIT, json=BODY).json()
         assert draft["recommendation"] == "READY_FOR_REVIEW"
         assert len(draft["findings"]) == 3
@@ -85,7 +87,7 @@ def test_invalid_review_does_not_consume_checkpoint(client):
 
 
 def test_failed_workflow_cannot_be_reviewed(tmp_path):
-    with TestClient(create_app(fixture_dir=tmp_path)) as client:
+    with TestClient(create_app(db_path=tmp_path / "test.sqlite3", fixture_dir=tmp_path)) as client:
         response = client.post(SUBMIT, json=BODY)
         assert response.status_code == 500
         assert str(tmp_path) not in response.text
@@ -99,3 +101,68 @@ def test_concurrent_writes_have_one_winner(client):
         for path, body, expected in ((SUBMIT, BODY, 201), (REVIEW, DECISION, 200)):
             responses = list(pool.map(lambda _: client.post(path, json=body), range(2)))
             assert sorted(r.status_code for r in responses) == [expected, 409]
+
+
+def audit_rows(path):
+    with closing(sqlite3.connect(path)) as db:
+        return db.execute(
+            "SELECT event, decision, error_code FROM audit_events ORDER BY event_id"
+        ).fetchall()
+
+
+def test_restart_resume_and_metadata_only_audit(tmp_path):
+    path = tmp_path / "workflow.sqlite3"
+    with TestClient(create_app(db_path=path)) as client:
+        draft = client.post(SUBMIT, json=BODY).json()
+        assert draft["status"] == "AWAITING_REVIEW"
+
+    with TestClient(create_app(db_path=path)) as client:
+        assert client.get(STATUS).json() == draft
+        assert client.post(SUBMIT, json=BODY).status_code == 409
+        completed = client.post(REVIEW, json=DECISION).json()
+        assert completed == {**draft, "status": "COMPLETED", "reviewer_decision": DECISION}
+
+    with TestClient(create_app(db_path=path)) as client:
+        assert client.get(STATUS).json() == completed
+        assert client.post(REVIEW, json=DECISION).status_code == 409
+
+    assert audit_rows(path) == [
+        ("SUBMITTED", None, None),
+        ("RETRIEVAL_COMPLETED", None, None),
+        ("REVIEW_PAUSED", None, None),
+        ("REVIEWED", DECISION["decision"], None),
+    ]
+    with closing(sqlite3.connect(path)) as db:
+        rows = db.execute("SELECT * FROM audit_events").fetchall()
+        assert all(row[2] == BODY["request_id"] for row in rows)
+        assert DECISION["comment"] not in repr(rows)
+        assert BODY["patient_reference"] not in repr(rows)
+
+
+def test_failure_survives_restart(tmp_path):
+    path = tmp_path / "workflow.sqlite3"
+    with TestClient(create_app(db_path=path, fixture_dir=tmp_path)) as client:
+        failed = client.post(SUBMIT, json=BODY).json()
+    with TestClient(create_app(db_path=path)) as client:
+        assert client.get(STATUS).json() == failed
+        assert client.post(REVIEW, json=DECISION).status_code == 409
+    assert audit_rows(path) == [
+        ("SUBMITTED", None, None), ("FAILED", None, "SOURCE_LOAD_FAILED")
+    ]
+
+
+def test_audit_write_failure_rolls_back_review(tmp_path):
+    path = tmp_path / "workflow.sqlite3"
+    with TestClient(create_app(db_path=path), raise_server_exceptions=False) as client:
+        draft = client.post(SUBMIT, json=BODY).json()
+        with closing(sqlite3.connect(path)) as db:
+            db.execute("""CREATE TRIGGER block_review BEFORE INSERT ON audit_events
+                        BEGIN SELECT RAISE(ABORT, 'audit unavailable'); END""")
+        response = client.post(REVIEW, json=DECISION)
+        assert response.status_code == 500
+        assert "audit unavailable" not in response.text
+    with closing(sqlite3.connect(path)) as db:
+        db.execute("DROP TRIGGER block_review")
+    with TestClient(create_app(db_path=path)) as client:
+        assert client.get(STATUS).json() == draft
+        assert client.post(REVIEW, json=DECISION).status_code == 200

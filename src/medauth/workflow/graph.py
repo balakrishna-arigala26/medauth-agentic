@@ -1,12 +1,14 @@
 """Run the synthetic prior-authorization workflow and review checkpoint."""
 
 import argparse
+import sqlite3
 from functools import partial
 from pathlib import Path
 from typing import Literal, get_args
 
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
+from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command
 from pydantic import ValidationError
@@ -62,6 +64,7 @@ def build_workflow(
     *,
     fixture_dir: Path = Path("data/synthetic_fhir"),
     policy_paths: tuple[Path, ...] = POLICY_FILES,
+    db: sqlite3.Connection | None = None,
 ):
     """Compile the graph. Callers supply a unique thread ID per request."""
     graph = StateGraph(WorkflowState, input_schema=WorkflowInput, output_schema=WorkflowOutput)
@@ -101,7 +104,11 @@ def build_workflow(
     serializer = JsonPlusSerializer(allowed_msgpack_modules=[
         (cls.__module__, cls.__qualname__) for cls in checkpoint_types
     ])
-    return graph.compile(checkpointer=InMemorySaver(serde=serializer))
+    if db is None:
+        return graph.compile(checkpointer=InMemorySaver(serde=serializer))
+    saver = SqliteSaver(db, serde=serializer)
+    saver.setup()
+    return graph.compile(checkpointer=saver)
 
 
 def main() -> int:

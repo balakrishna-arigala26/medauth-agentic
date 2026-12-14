@@ -355,7 +355,7 @@ Use the daily plan for learning and these completion checks for project delivery
 |---|---|---|
 | 1. Validated case | Run the local knee MRI example, inspect source IDs and field paths, check the fixtures against R4, and run the SQLite practice queries. | Complete. Typed summary, base R4 fixture checks, SQLite exercise, and live local [FHIR smoke test](README.md#live-fhir-r4-smoke-test-results) verified. |
 | 2. Cited evidence review | Run a deterministic assessment using a mock MRI policy and an unrelated policy. Test sufficient, missing, and contradictory evidence. Compare keyword, dense, and hybrid retrieval on the same labeled questions. | Planned |
-| 3. Human review | Pause for review in LangGraph, submit a review through FastAPI, and verify review state and audit metadata survive a restart. | Planned |
+| 3. Human review | Pause for review in LangGraph, submit a review through FastAPI, and verify review state and audit metadata survive a restart. | Complete locally |
 | 4. Portfolio release | Run the test suite and demo from a clean setup. Document measured results and limits. Schedule Docker, hosted deployment, and the Presidio demo after the local workflow. | Planned |
 
 ### Phase 1 — Healthcare domain foundations (Days 1–3)
@@ -549,6 +549,8 @@ Use synthetic request IDs. Validate inputs and outputs, return sensible HTTP sta
 
 #### Day 18: Audit trail and access-control design
 
+[Day 18 recovery and audit guide](docs/workflow_audit.md)
+
 Persist workflow checkpoints and verify that pending reviews survive a restart. Record events such as submission, retrieval completion, workflow pause, reviewer action, and error. Avoid logging raw notes, full prompts, or more data than necessary. Document that production authorization and audit controls require a real security design.
 
 #### Day 19: Automated tests and developer experience
@@ -666,8 +668,8 @@ By the end, aim to have the following evidence in the GitHub repository. These a
 - [ ] At least two synthetic policy documents and a fixed retrieval evaluation set.
 - [ ] Measured retrieval results with the evaluation method explained; no invented accuracy numbers.
 - [ ] A LangGraph workflow that returns structured states and routes insufficient evidence to review.
-- [ ] A small SQLite database with case/status/reviewer/audit metadata and example SQL queries.
-- [ ] FastAPI endpoints and tests for both success and expected failure paths.
+- [x] A small SQLite database with case/status/reviewer/audit metadata and example SQL queries.
+- [x] FastAPI endpoints and tests for both success and expected failure paths.
 - [ ] Privacy notes that clearly distinguish a redaction demo from formal legal/security compliance.
 - [ ] A 3–5 minute demo script and a short list of design trade-offs.
 
@@ -766,7 +768,7 @@ Update this section as we progress.
 - [x] Day 15 — Error handling and safety tests
 - [x] Day 16 — End-to-end workflow
 - [x] Day 17 — FastAPI endpoints
-- [ ] Day 18 — Audit trail and access-control design
+- [x] Day 18 — Audit trail and access-control design
 - [ ] Day 19 — Automated tests
 - [ ] Day 20 — Docker / optional cloud deployment
 - [ ] Day 21 — README, demo, interview story
@@ -789,6 +791,7 @@ Update this section as we progress.
 | 12 Dec 2026 | Day 15 | Checked conflicting onset evidence, policy applicability, and draft completeness. Verified structured failures and simulated model errors. | — | Day 16 end-to-end workflow verification. |
 | 12 Dec 2026 | Day 16 | Verified sufficient evidence, missing information, and invalid requests through the CLI. The ready case recorded a reviewer decision and preserved its original citations. Completed Phase 4. | — | Day 17 FastAPI endpoints. |
 | 13 Dec 2026 | Day 17 | Added four FastAPI routes and tested review, validation, failure handling and concurrent writes. | Single-worker, in-memory demo only. | Day 18 persistence, audit and access-control design. |
+| 14 Dec 2026 | Day 18 | Added SQLite checkpoints and metadata-only audit events. Tested recovery and rollback. | Access roles are documented only. | Day 19 automated testing and developer tooling. |
 
 ---
 
