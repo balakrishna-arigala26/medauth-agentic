@@ -24,9 +24,7 @@ def test_summarize_knee_mri_case_preserves_evidence_sources(knee_mri_case):
     assert summary.documented_condition == Evidence(
         "Synthetic example: knee pain", Source("Condition/condition-demo-001", "code.text")
     )
-    assert summary.mobility_score == Evidence(
-        6, Source("Observation/observation-demo-001", "valueInteger")
-    )
+    assert summary.mobility_score == Evidence(6, Source("Observation/observation-demo-001", "valueInteger"))
     assert summary.clinical_notes == (
         Evidence(
             "Synthetic clinical summary: The patient reports knee discomfort. A knee MRI was requested.",
@@ -57,7 +55,10 @@ def test_summary_handles_unavailable_optional_evidence(knee_mri_case):
         ),
     )
     assert summary.missing_evidence == (
-        "requested_service", "condition_code", "mobility_score", "inline_clinical_note"
+        "requested_service",
+        "condition_code",
+        "mobility_score",
+        "inline_clinical_note",
     )
 
 

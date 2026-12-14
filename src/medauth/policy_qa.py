@@ -14,7 +14,6 @@ from .hybrid_search import fuse_rankings, rank_policies
 from .policy_search import PolicyChunk, PolicyCitation, SearchHit, load_policy_chunks
 from .vector_search import VectorHit, VectorPolicyIndex, evaluate_top_result, local_embedder
 
-
 EVALUATION_FILE = Path("data/synthetic_policy_evaluation.json")
 METHODS = ("keyword", "vector", "bm25", "hybrid")
 RankedHits = Sequence[SearchHit | VectorHit]
@@ -104,7 +103,9 @@ def evaluate_policy_answers(
         methods = {}
         for method in METHODS:
             reply = answer_policy(
-                question, chunks, lambda query: cached_rank(query)[method],
+                question,
+                chunks,
+                lambda query, method=method: cached_rank(query)[method],
                 requested_service=requested_service,
             )
             methods[method] = {
@@ -112,13 +113,15 @@ def evaluate_policy_answers(
                 "reply": asdict(reply),
                 "reply_passed": _reply_passed(reply, label, source_text),
             }
-        rows.append({
-            "query": question,
-            "requested_service": requested_service,
-            "expected_policy": label["expected_policy"],
-            "acceptable_top_criteria": label["acceptable_top_criteria"],
-            "methods": methods,
-        })
+        rows.append(
+            {
+                "query": question,
+                "requested_service": requested_service,
+                "expected_policy": label["expected_policy"],
+                "acceptable_top_criteria": label["acceptable_top_criteria"],
+                "methods": methods,
+            }
+        )
     return {
         "queries": len(rows),
         "expected_abstentions": sum(label["expected_policy"] is None for label in labels),
@@ -127,8 +130,7 @@ def evaluate_policy_answers(
                 "raw_passed": sum(row["methods"][method]["raw"]["passed"] for row in rows),
                 "reply_passed": sum(row["methods"][method]["reply_passed"] for row in rows),
                 "correct_abstentions": sum(
-                    row["expected_policy"] is None and row["methods"][method]["reply_passed"]
-                    for row in rows
+                    row["expected_policy"] is None and row["methods"][method]["reply_passed"] for row in rows
                 ),
             }
             for method in METHODS
@@ -157,7 +159,9 @@ def main() -> None:
             result = evaluate_policy_answers(chunks, lambda query: rank_policies(query, bm25, vector), labels)
         else:
             reply = answer_policy(
-                args.query, chunks, lambda query: fuse_rankings(bm25.search(query), vector.search(query)),
+                args.query,
+                chunks,
+                lambda query: fuse_rankings(bm25.search(query), vector.search(query)),
                 requested_service=args.service,
             )
             result = asdict(reply)

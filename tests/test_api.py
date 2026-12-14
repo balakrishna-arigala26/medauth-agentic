@@ -2,15 +2,14 @@
 
 import json
 import sqlite3
-from contextlib import closing
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from shutil import copytree
 
 import pytest
 from fastapi.testclient import TestClient
 
 from medauth.api import create_app
-
 
 SUBMIT = "/prior-auth/submit"
 BODY = {"request_id": "SYN-001", "patient_reference": "Patient/patient-demo-001"}
@@ -30,7 +29,10 @@ def test_health_and_docs(client):
     assert client.get("/docs").status_code == 200
     paths = client.get("/openapi.json").json()["paths"]
     assert set(paths) == {
-        "/health", SUBMIT, "/prior-auth/{request_id}/status", "/prior-auth/{request_id}/review",
+        "/health",
+        SUBMIT,
+        "/prior-auth/{request_id}/status",
+        "/prior-auth/{request_id}/review",
     }
 
 
@@ -99,15 +101,14 @@ def test_failed_workflow_cannot_be_reviewed(tmp_path):
 def test_concurrent_writes_have_one_winner(client):
     with ThreadPoolExecutor(max_workers=2) as pool:
         for path, body, expected in ((SUBMIT, BODY, 201), (REVIEW, DECISION, 200)):
-            responses = list(pool.map(lambda _: client.post(path, json=body), range(2)))
+            requests = [pool.submit(client.post, path, json=body) for _ in range(2)]
+            responses = [request.result() for request in requests]
             assert sorted(r.status_code for r in responses) == [expected, 409]
 
 
 def audit_rows(path):
     with closing(sqlite3.connect(path)) as db:
-        return db.execute(
-            "SELECT event, decision, error_code FROM audit_events ORDER BY event_id"
-        ).fetchall()
+        return db.execute("SELECT event, decision, error_code FROM audit_events ORDER BY event_id").fetchall()
 
 
 def test_restart_resume_and_metadata_only_audit(tmp_path):
@@ -146,9 +147,7 @@ def test_failure_survives_restart(tmp_path):
     with TestClient(create_app(db_path=path)) as client:
         assert client.get(STATUS).json() == failed
         assert client.post(REVIEW, json=DECISION).status_code == 409
-    assert audit_rows(path) == [
-        ("SUBMITTED", None, None), ("FAILED", None, "SOURCE_LOAD_FAILED")
-    ]
+    assert audit_rows(path) == [("SUBMITTED", None, None), ("FAILED", None, "SOURCE_LOAD_FAILED")]
 
 
 def test_audit_write_failure_rolls_back_review(tmp_path):
@@ -166,3 +165,25 @@ def test_audit_write_failure_rolls_back_review(tmp_path):
     with TestClient(create_app(db_path=path)) as client:
         assert client.get(STATUS).json() == draft
         assert client.post(REVIEW, json=DECISION).status_code == 200
+
+
+def test_submission_audit_failure_allows_retry_after_restart(tmp_path, monkeypatch):
+    path = tmp_path / "nested" / "demo.sqlite3"
+    monkeypatch.setenv("MEDAUTH_DB_PATH", str(path))
+    with TestClient(create_app(), raise_server_exceptions=False) as client:
+        with closing(sqlite3.connect(path)) as db:
+            db.execute("""CREATE TRIGGER block_pause BEFORE INSERT ON audit_events
+                        WHEN NEW.event = 'REVIEW_PAUSED'
+                        BEGIN SELECT RAISE(ABORT, 'audit unavailable'); END""")
+        response = client.post(SUBMIT, json=BODY)
+        assert response.status_code == 500
+        assert "audit unavailable" not in response.text
+        assert client.get(STATUS).status_code == 404
+        assert audit_rows(path) == []
+
+    with closing(sqlite3.connect(path)) as db:
+        db.execute("DROP TRIGGER block_pause")
+    with TestClient(create_app()) as client:
+        assert client.post(SUBMIT, json=BODY).status_code == 201
+        assert client.get(STATUS).json()["status"] == "AWAITING_REVIEW"
+    assert len(audit_rows(path)) == 3

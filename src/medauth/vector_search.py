@@ -9,7 +9,6 @@ from pathlib import Path
 
 from .policy_search import PolicyChunk, SearchHit, load_policy_chunks, search_policies
 
-
 MODEL_ID = "sentence-transformers/all-MiniLM-L6-v2"
 MODEL_REVISION = "c9745ed1d9f207416be6d2e6f8de32d1f16199bf"
 MIN_SCORE = 0.50

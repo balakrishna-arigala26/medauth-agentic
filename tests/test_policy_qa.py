@@ -31,7 +31,9 @@ def test_answer_skips_other_services_and_quotes_the_original_policy_text():
     fake_text = replace(timing, text="Invented quote")
     hits = [SearchHit(chunks[-1], 2), SearchHit(fake_text, 1)]
 
-    reply = answer_policy("When did the symptoms start?", chunks, lambda _: hits, requested_service="  knee   MRI ")
+    reply = answer_policy(
+        "When did the symptoms start?", chunks, lambda _: hits, requested_service="  knee   MRI "
+    )
 
     assert reply.status == "CITED_POLICY"
     assert reply.citation == timing.citation
@@ -109,15 +111,15 @@ def test_evaluation_counts_raw_hits_and_checked_replies_separately():
     ]
 
     def rank(_):
-        return dict.fromkeys(METHODS, [SearchHit(chunks[0], 1)])
+        return {key: [SearchHit(chunks[0], 1)] for key in METHODS}
 
     report = evaluate_policy_answers(chunks, rank, labels)
 
     assert report["queries"] == 2
     assert report["expected_abstentions"] == 1
-    assert report["summary"] == dict.fromkeys(
-        METHODS, {"raw_passed": 1, "reply_passed": 2, "correct_abstentions": 1}
-    )
+    assert report["summary"] == {
+        key: {"raw_passed": 1, "reply_passed": 2, "correct_abstentions": 1} for key in METHODS
+    }
 
 
 @pytest.mark.skipif(os.environ.get("MEDAUTH_TEST_LOCAL_MODEL") != "1", reason="requires local MiniLM")

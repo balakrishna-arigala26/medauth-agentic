@@ -48,9 +48,7 @@ def main() -> None:
                 """,
                 (summary.case_id, service.value if service else None, summary.source_mode),
             )
-            connection.execute(
-                "DELETE FROM missing_evidence WHERE case_id = ?", (summary.case_id,)
-            )
+            connection.execute("DELETE FROM missing_evidence WHERE case_id = ?", (summary.case_id,))
             connection.executemany(
                 "INSERT INTO missing_evidence (case_id, evidence_key) VALUES (?, ?)",
                 ((summary.case_id, key) for key in summary.missing_evidence),

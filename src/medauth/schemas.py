@@ -4,7 +4,6 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
 
-
 NonBlankText = Annotated[str, StringConstraints(strict=True, pattern=r"\S")]
 WorkflowStatus = Literal["RECEIVED", "IN_PROGRESS", "AWAITING_REVIEW", "COMPLETED", "FAILED"]
 Recommendation = Literal["READY_FOR_REVIEW", "NEEDS_MORE_INFORMATION", "REFER_FOR_HUMAN_REVIEW"]

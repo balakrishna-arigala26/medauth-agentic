@@ -11,8 +11,12 @@ def main() -> None:
         citation = hit.chunk.citation
         print(citation.policy_id, "-", hit.chunk.text)
         print(
-            "Source", citation.policy_id, citation.version, citation.section,
-            citation.criterion_id, sep=" | ",
+            "Source",
+            citation.policy_id,
+            citation.version,
+            citation.section,
+            citation.criterion_id,
+            sep=" | ",
         )
     if not hits:
         print("No match.")

@@ -38,26 +38,24 @@ class ReviewEvidence:
     @classmethod
     def from_summary(cls, summary: CaseSummary) -> "ReviewEvidence":
         return cls(
-            summary.requested_service, summary.documented_condition,
-            summary.condition_onset, summary.condition_reason_reference,
+            summary.requested_service,
+            summary.documented_condition,
+            summary.condition_onset,
+            summary.condition_reason_reference,
             summary.condition_onset_conflict,
         )
 
 
 def _policy_applies(service: str, chunk: PolicyChunk) -> bool:
-    return (
-        " ".join(chunk.service.casefold().split()) == " ".join(service.casefold().split())
-        and (chunk.citation.policy_id, chunk.citation.version) == ("synthetic-knee-mri", "1")
-    )
+    return " ".join(chunk.service.casefold().split()) == " ".join(service.casefold().split()) and (
+        chunk.citation.policy_id,
+        chunk.citation.version,
+    ) == ("synthetic-knee-mri", "1")
 
 
 def retrieve_review_policy(service: str, chunks: tuple[PolicyChunk, ...]) -> tuple[PolicyChunk, ...]:
     """Select the policy version supported by the evidence rules."""
-    return tuple(
-        hit.chunk
-        for hit in search_policies(service, chunks)
-        if _policy_applies(service, hit.chunk)
-    )
+    return tuple(hit.chunk for hit in search_policies(service, chunks) if _policy_applies(service, hit.chunk))
 
 
 def evaluate_review(

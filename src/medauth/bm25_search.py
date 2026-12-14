@@ -6,7 +6,6 @@ from math import log1p
 
 from .policy_search import COMMON_WORDS, PolicyChunk, SearchHit
 
-
 K1 = 1.2
 B = 0.75
 TERM_PATTERN = re.compile(r"[^\W_]+(?:[.-][^\W_]+)*")

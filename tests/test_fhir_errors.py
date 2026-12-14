@@ -8,6 +8,7 @@ from medauth.fhir.errors import (
     safe_response_metadata,
 )
 
+
 def test_operation_outcome_extracts_only_severity_and_code():
     payload = {
         "resourceType": "OperationOutcome",
@@ -33,6 +34,7 @@ def test_operation_outcome_extracts_only_severity_and_code():
     assert "diagnostics" not in str(result)
     assert "Sensitive patient information" not in str(result)
 
+
 def test_operation_outcome_rejects_malformed_or_unexpected_data():
     assert parse_operation_outcome(None) == []
     assert parse_operation_outcome([]) == []
@@ -51,6 +53,7 @@ def test_operation_outcome_rejects_malformed_or_unexpected_data():
     )
 
     assert result == []
+
 
 def test_safe_metadata_keeps_only_validated_fields():
     response = httpx.Response(
@@ -80,6 +83,7 @@ def test_safe_metadata_keeps_only_validated_fields():
     }
     assert "diagnostics" not in str(metadata)
     assert "Sensitive patient information" not in str(metadata)
+
 
 def test_safe_metadata_rejects_invalid_request_id_and_resource_type():
     response = httpx.Response(
@@ -115,9 +119,7 @@ def test_client_exposes_safe_fhir_error_metadata(operation):
             headers={"X-Request-Id": "request-123"},
             json={
                 "resourceType": "OperationOutcome",
-                "issue": [
-                    {"severity": "error", "code": "invalid", "diagnostics": "Synthetic detail"}
-                ],
+                "issue": [{"severity": "error", "code": "invalid", "diagnostics": "Synthetic detail"}],
             },
         )
 

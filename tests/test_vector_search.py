@@ -19,7 +19,7 @@ def test_vector_search_ranks_by_cosine_and_keeps_original_policy_text():
     hits = index.search("  When did the pain begin?  ")
 
     assert [hit.chunk for hit in hits] == [timing, reason]
-    assert [hit.score for hit in hits] == pytest.approx([1.0, 2 ** -0.5])
+    assert [hit.score for hit in hits] == pytest.approx([1.0, 2**-0.5])
     assert [hit.chunk for hit in index.search("When did the pain begin?", min_score=0.8)] == [timing]
 
 

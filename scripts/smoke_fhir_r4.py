@@ -9,7 +9,7 @@ import httpx
 
 from medauth.fhir.case_loader import FHIRCaseLoader
 from medauth.fhir.case_summary import summarize_case
-from medauth.fhir.client import FHIRClient, FHIR_JSON
+from medauth.fhir.client import FHIR_JSON, FHIRClient
 from medauth.fhir.errors import FHIRHTTPError, FHIRPaginationLimitError
 
 
@@ -79,23 +79,22 @@ def main() -> None:
         assert metadata["fhirVersion"] == "4.0.1", metadata["fhirVersion"]
         software = metadata["software"]
         print(
-            f"PASS capability statement: {metadata['fhirVersion']} "
-            f"({software['name']} {software['version']})"
+            f"PASS capability statement: {metadata['fhirVersion']} ({software['name']} {software['version']})"
         )
 
         seed_case(args.base_url, fixtures, [second_patient, second_observation])
         live_case = loader.load_patient_case(client, patient_id)
         assert live_case["source_mode"] == "fhir_api"
         assert {key: live_case[key]["id"] for key in local_case if key != "source_mode"} == {
-            key: resource["id"]
-            for key, resource in local_case.items()
-            if key != "source_mode"
+            key: resource["id"] for key, resource in local_case.items() if key != "source_mode"
         }
         print("PASS case loader: all seven resource IDs match, source_mode=fhir_api")
 
         found = client.search_all("Observation", params={"subject": f"Patient/{patient_id}"})
         assert [resource["id"] for resource in found] == [local_case["observation"]["id"]]
-        print("PASS patient-scoped search: returned case Observation and excluded second patient's Observation")
+        print(
+            "PASS patient-scoped search: returned case Observation and excluded second patient's Observation"
+        )
 
         params = {"_id": f"{patient_id},{second_patient['id']}", "_count": "1"}
         first_page = client.search("Patient", params=params)
@@ -122,8 +121,7 @@ def main() -> None:
             outcome = error.response.json()
             assert outcome["resourceType"] == "OperationOutcome"
             expected_issues = [
-                {"severity": issue["severity"], "code": issue["code"]}
-                for issue in outcome["issue"]
+                {"severity": issue["severity"], "code": issue["code"]} for issue in outcome["issue"]
             ]
             assert expected_issues and error.issues == expected_issues
             print(f"PASS structured HTTP failure: {error.metadata['status']}, issues={error.issues}")

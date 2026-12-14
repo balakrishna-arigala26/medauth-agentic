@@ -1,8 +1,7 @@
-
 import httpx
 import pytest
 
-from medauth.fhir.client import FHIRClient, FHIR_JSON
+from medauth.fhir.client import FHIR_JSON, FHIRClient
 
 
 def test_client_sets_fhir_accept_header_timeouts_and_closes():

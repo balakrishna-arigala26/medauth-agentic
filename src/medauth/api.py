@@ -17,7 +17,6 @@ from medauth.persistence import record_review, record_submission, setup_audit, t
 from medauth.schemas import ReviewerDecision, WorkflowResult
 from medauth.workflow.graph import build_workflow
 
-
 RequestId = Annotated[str, StringConstraints(pattern=r"^SYN-[A-Za-z0-9][A-Za-z0-9_-]{0,59}$")]
 
 
@@ -32,9 +31,7 @@ class ErrorDetail(BaseModel):
     detail: str
 
 
-def create_app(
-    *, fixture_dir: Path = Path("data/synthetic_fhir"), db_path: Path | None = None
-) -> FastAPI:
+def create_app(*, fixture_dir: Path = Path("data/synthetic_fhir"), db_path: Path | None = None) -> FastAPI:
     path = db_path or Path(os.getenv("MEDAUTH_DB_PATH", "data/medauth.sqlite3"))
 
     @asynccontextmanager

@@ -150,7 +150,8 @@ def _condition_onset_conflict(condition: dict[str, Any]) -> tuple[Source, ...]:
 
 
 def _condition_reason_reference(
-    service_request: dict[str, Any], condition: dict[str, Any],
+    service_request: dict[str, Any],
+    condition: dict[str, Any],
 ) -> Evidence[str] | None:
     condition_reference = f"Condition/{condition['id']}"
     references = service_request.get("reasonReference")
@@ -180,11 +181,7 @@ def summarize_case(case: dict[str, Any], *, case_id: str) -> CaseSummary:
     score = observation.get("valueInteger")
     if score is not None and type(score) is not int:
         raise ValueError("Observation.valueInteger must be an integer")
-    mobility_score = (
-        Evidence(score, _source(observation, "valueInteger"))
-        if score is not None
-        else None
-    )
+    mobility_score = Evidence(score, _source(observation, "valueInteger")) if score is not None else None
     clinical_notes = _clinical_notes(case["document_reference"])
     onset_conflict = _condition_onset_conflict(condition)
 

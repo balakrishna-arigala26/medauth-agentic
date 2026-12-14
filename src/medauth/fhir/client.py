@@ -9,7 +9,6 @@ import httpx
 
 from .errors import FHIRPaginationLimitError, raise_for_fhir_status
 
-
 FHIR_JSON = "application/fhir+json"
 RETRYABLE_STATUS_CODES = {429, 502, 503, 504}
 
@@ -83,10 +82,7 @@ class FHIRClient:
                 self._sleep(self._retry_delay(attempt))
                 continue
 
-            if (
-                response.status_code not in RETRYABLE_STATUS_CODES
-                or attempt == self.max_attempts - 1
-            ):
+            if response.status_code not in RETRYABLE_STATUS_CODES or attempt == self.max_attempts - 1:
                 return response
 
             self._sleep(
@@ -202,10 +198,7 @@ class FHIRClient:
                 raise ValueError("FHIR Bundle link must be a list")
 
             next_link = next(
-                (
-                    link for link in links
-                    if isinstance(link, dict) and link.get("relation") == "next"
-                ),
+                (link for link in links if isinstance(link, dict) and link.get("relation") == "next"),
                 None,
             )
             if next_link is None:
@@ -229,9 +222,7 @@ class FHIRClient:
                 or current_bundle.get("resourceType") != "Bundle"
                 or current_bundle.get("type") != "searchset"
             ):
-                raise ValueError(
-                    "FHIR next-page response must be a searchset Bundle"
-                )
+                raise ValueError("FHIR next-page response must be a searchset Bundle")
 
         raise FHIRPaginationLimitError(max_pages)
 
@@ -242,11 +233,7 @@ class FHIRClient:
         base = urlsplit(self.base_url)
         target = urlsplit(resolved_url)
 
-        if (
-            target.scheme != base.scheme
-            or target.hostname != base.hostname
-            or target.port != base.port
-        ):
+        if target.scheme != base.scheme or target.hostname != base.hostname or target.port != base.port:
             raise ValueError("external pagination URL is not allowed")
 
         return resolved_url
@@ -288,9 +275,7 @@ class FHIRClient:
             if retry_time.tzinfo is None:
                 retry_time = retry_time.replace(tzinfo=timezone.utc)
 
-            seconds = (
-                retry_time - datetime.now(timezone.utc)
-            ).total_seconds()
+            seconds = (retry_time - datetime.now(timezone.utc)).total_seconds()
             return max(0.0, seconds)
         except (TypeError, ValueError, OverflowError):
             return None

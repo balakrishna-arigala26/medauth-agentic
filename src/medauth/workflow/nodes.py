@@ -26,8 +26,10 @@ def validate_request(state: WorkflowState) -> dict[str, object]:
     request_id = state.get("request_id")
     request_id = (request_id.strip() or None) if isinstance(request_id, str) else None
     patient_reference = state.get("patient_reference")
-    if request_id is None or not isinstance(patient_reference, str) or not re.fullmatch(
-        r"Patient/[A-Za-z0-9.\-]{1,64}", patient_reference
+    if (
+        request_id is None
+        or not isinstance(patient_reference, str)
+        or not re.fullmatch(r"Patient/[A-Za-z0-9.\-]{1,64}", patient_reference)
     ):
         return {"request_id": request_id, "errors": ("INVALID_REQUEST",)}
     return {"request_id": request_id, "status": "IN_PROGRESS"}
@@ -94,15 +96,17 @@ def prepare_result(
         result = WorkflowResult(request_id=request_id, status="FAILED", errors=errors)
     else:
         try:
-            result = WorkflowResult.model_validate({
-                "request_id": request_id,
-                "status": "AWAITING_REVIEW",
-                "source_records": state.get("source_records", ()),
-                "retrieved_passages": state.get("retrieved_passages", ()),
-                "findings": state.get("findings", ()),
-                "missing_information": state.get("missing_information", ()),
-                "recommendation": recommendation,
-            })
+            result = WorkflowResult.model_validate(
+                {
+                    "request_id": request_id,
+                    "status": "AWAITING_REVIEW",
+                    "source_records": state.get("source_records", ()),
+                    "retrieved_passages": state.get("retrieved_passages", ()),
+                    "findings": state.get("findings", ()),
+                    "missing_information": state.get("missing_information", ()),
+                    "recommendation": recommendation,
+                }
+            )
         except ValidationError:
             result = WorkflowResult(request_id=request_id, status="FAILED", errors=("INVALID_OUTPUT",))
     return {
@@ -115,20 +119,24 @@ def prepare_result(
 
 def review_draft(state: WorkflowState) -> dict[str, object]:
     draft = state["result"]
-    response = interrupt({
-        "request_id": draft.request_id,
-        "recommendation": draft.recommendation,
-        "allowed_decisions": list(get_args(ReviewAction)),
-        "validation_error": state.get("review_error"),
-    })
+    response = interrupt(
+        {
+            "request_id": draft.request_id,
+            "recommendation": draft.recommendation,
+            "allowed_decisions": list(get_args(ReviewAction)),
+            "validation_error": state.get("review_error"),
+        }
+    )
     try:
         review = ReviewerDecision.model_validate(response)
     except ValidationError:
         return {"review_error": "Choose a supported decision and supply a nonblank comment if included."}
 
-    result = WorkflowResult.model_validate({
-        **draft.model_dump(),
-        "status": "COMPLETED",
-        "reviewer_decision": review,
-    })
+    result = WorkflowResult.model_validate(
+        {
+            **draft.model_dump(),
+            "status": "COMPLETED",
+            "reviewer_decision": review,
+        }
+    )
     return {"result": result, "status": result.status, "review_error": None}

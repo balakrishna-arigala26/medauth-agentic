@@ -74,12 +74,8 @@ def build_workflow(
     graph.add_node("assess_evidence", assess_evidence)
     graph.add_node("failed", prepare_result)
     graph.add_node("ready_for_review", partial(prepare_result, recommendation="READY_FOR_REVIEW"))
-    graph.add_node(
-        "needs_more_information", partial(prepare_result, recommendation="NEEDS_MORE_INFORMATION")
-    )
-    graph.add_node(
-        "refer_for_human_review", partial(prepare_result, recommendation="REFER_FOR_HUMAN_REVIEW")
-    )
+    graph.add_node("needs_more_information", partial(prepare_result, recommendation="NEEDS_MORE_INFORMATION"))
+    graph.add_node("refer_for_human_review", partial(prepare_result, recommendation="REFER_FOR_HUMAN_REVIEW"))
     graph.add_node("review_draft", review_draft)
 
     graph.add_edge(START, "validate_request")
@@ -98,12 +94,18 @@ def build_workflow(
         "review_draft", lambda state: bool(state.get("review_error")), {True: "review_draft", False: END}
     )
     checkpoint_types = (
-        ReviewEvidence, Evidence, Source, PolicyChunk, PolicyCitation,
-        CriterionAssessment, SourceReference, WorkflowResult,
+        ReviewEvidence,
+        Evidence,
+        Source,
+        PolicyChunk,
+        PolicyCitation,
+        CriterionAssessment,
+        SourceReference,
+        WorkflowResult,
     )
-    serializer = JsonPlusSerializer(allowed_msgpack_modules=[
-        (cls.__module__, cls.__qualname__) for cls in checkpoint_types
-    ])
+    serializer = JsonPlusSerializer(
+        allowed_msgpack_modules=[(cls.__module__, cls.__qualname__) for cls in checkpoint_types]
+    )
     if db is None:
         return graph.compile(checkpointer=InMemorySaver(serde=serializer))
     saver = SqliteSaver(db, serde=serializer)
@@ -131,14 +133,16 @@ def main() -> int:
 
     graph = build_workflow(fixture_dir=args.fixture_dir)
     config = {"configurable": {"thread_id": "cli-review"}}
-    output = graph.invoke({
-        "request_id": args.request_id,
-        "patient_reference": args.patient_reference,
-    }, config=config, version="v2")
+    output = graph.invoke(
+        {
+            "request_id": args.request_id,
+            "patient_reference": args.patient_reference,
+        },
+        config=config,
+        version="v2",
+    )
     if decision is not None and output.interrupts:
-        output = graph.invoke(
-            Command(resume=decision.model_dump(mode="json")), config=config, version="v2"
-        )
+        output = graph.invoke(Command(resume=decision.model_dump(mode="json")), config=config, version="v2")
     result = output.value["result"]
     print(result.model_dump_json(indent=2))
     return int(result.status == "FAILED")

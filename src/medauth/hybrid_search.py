@@ -6,9 +6,8 @@ from collections.abc import Sequence
 from dataclasses import asdict
 
 from .bm25_search import BM25PolicyIndex
-from .policy_search import PolicyCitation, PolicyChunk, SearchHit, load_policy_chunks, search_policies
+from .policy_search import PolicyChunk, PolicyCitation, SearchHit, load_policy_chunks, search_policies
 from .vector_search import LABELED_QUERIES, VectorHit, VectorPolicyIndex, evaluate_rankings, local_embedder
-
 
 RANK_CONSTANT = 60
 
@@ -28,7 +27,9 @@ def fuse_rankings(bm25_hits: Sequence[SearchHit], vector_hits: Sequence[VectorHi
 
 
 def rank_policies(
-    query: str, bm25: BM25PolicyIndex, vector: VectorPolicyIndex,
+    query: str,
+    bm25: BM25PolicyIndex,
+    vector: VectorPolicyIndex,
 ) -> dict[str, Sequence[SearchHit | VectorHit]]:
     if bm25.chunks != vector.chunks:
         raise ValueError("BM25 and vector comparison requires the same policy cards in the same order")

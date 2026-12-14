@@ -114,6 +114,7 @@ def test_search_rejects_bundle_with_wrong_type():
         ):
             client.search("Patient")
 
+
 def test_extract_resources_returns_resources_from_bundle():
     bundle = {
         "resourceType": "Bundle",
@@ -139,6 +140,7 @@ def test_extract_resources_returns_resources_from_bundle():
     assert len(resources) == 2
     assert resources[0]["id"] == "synthetic-001"
     assert resources[1]["id"] == "synthetic-002"
+
 
 def test_search_all_follows_next_link_and_collects_resources():
     requests_seen = []
@@ -200,6 +202,7 @@ def test_search_all_follows_next_link_and_collects_resources():
         {"resourceType": "Patient", "id": "synthetic-001"},
         {"resourceType": "Patient", "id": "synthetic-002"},
     ]
+
 
 def test_search_all_rejects_external_next_link():
     def mock_handler(request: httpx.Request) -> httpx.Response:
@@ -286,6 +289,7 @@ def test_search_all_rejects_next_link_without_a_url():
         with pytest.raises(ValueError, match="FHIR next-page link must have a URL"):
             client.search_all("Patient", max_pages=2)
 
+
 def test_search_encodes_fhir_token_system_and_code():
     requests_seen = []
 
@@ -315,9 +319,8 @@ def test_search_encodes_fhir_token_system_and_code():
     assert len(requests_seen) == 1
     assert requests_seen[0].url.path == "/Patient"
     assert requests_seen[0].url.params["identifier"] == token
-    assert "identifier=http%3A%2F%2Fexample.org%2Fsystem%7C12345" in str(
-        requests_seen[0].url
-    )
+    assert "identifier=http%3A%2F%2Fexample.org%2Fsystem%7C12345" in str(requests_seen[0].url)
+
 
 def test_get_does_not_follow_cross_origin_redirect():
     requests_seen = []
@@ -413,6 +416,4 @@ def test_fhir_client_does_not_follow_redirect_with_bearer_token():
 
     assert response.status_code == 302
     assert len(requests_seen) == 1
-    assert requests_seen[0].headers["Authorization"] == (
-        "Bearer secret-test-token"
-    )
+    assert requests_seen[0].headers["Authorization"] == ("Bearer secret-test-token")

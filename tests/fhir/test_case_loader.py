@@ -8,7 +8,6 @@ from medauth.fhir.case_loader import FHIRCaseLoader
 from medauth.fhir.client import FHIRClient
 from medauth.fhir.errors import FHIRHTTPError, FHIRPaginationLimitError
 
-
 FIXTURE_DIR = Path("data/synthetic_fhir")
 
 
@@ -81,12 +80,8 @@ def test_load_local_case_rejects_resource_for_different_patient():
 def test_load_local_case_rejects_existing_but_wrong_patient_reference():
     loader = FHIRCaseLoader(FIXTURE_DIR)
 
-    original_patient = (FIXTURE_DIR / "patient.json").read_text(
-        encoding="utf-8"
-    )
-    original_observation = (
-        FIXTURE_DIR / "observation.json"
-    ).read_text(encoding="utf-8")
+    original_patient = (FIXTURE_DIR / "patient.json").read_text(encoding="utf-8")
+    original_observation = (FIXTURE_DIR / "observation.json").read_text(encoding="utf-8")
 
     second_patient = original_patient.replace(
         "patient-demo-001",
@@ -142,6 +137,7 @@ def test_validate_references_rejects_wrong_patient_reference():
             expected_patient_id="patient-demo-001",
         )
 
+
 def test_validate_local_case_rejects_duplicate_resource_ids():
     resources = {
         "patient": {
@@ -193,9 +189,7 @@ def test_load_api_case_returns_all_seven_resources():
         path = request.url.path
 
         if path == "/Patient/patient-demo-001":
-            resource = (FIXTURE_DIR / "patient.json").read_text(
-                encoding="utf-8"
-            )
+            resource = (FIXTURE_DIR / "patient.json").read_text(encoding="utf-8")
             return httpx.Response(
                 200,
                 headers={"Content-Type": "application/fhir+json"},
@@ -216,13 +210,9 @@ def test_load_api_case_returns_all_seven_resources():
         if fixture_name is None:
             return httpx.Response(404)
 
-        search_requests.append(
-            (resource_type, request.url.params.get("subject"))
-        )
+        search_requests.append((resource_type, request.url.params.get("subject")))
 
-        resource = (FIXTURE_DIR / f"{fixture_name}.json").read_text(
-            encoding="utf-8"
-        )
+        resource = (FIXTURE_DIR / f"{fixture_name}.json").read_text(encoding="utf-8")
 
         return httpx.Response(
             200,
@@ -289,6 +279,7 @@ def test_load_api_case_returns_all_seven_resources():
         ("DocumentReference", "Patient/patient-demo-001"),
     ]
 
+
 def test_load_patient_case_falls_back_on_connect_error():
     loader = FHIRCaseLoader(FIXTURE_DIR)
 
@@ -305,6 +296,7 @@ def test_load_patient_case_falls_back_on_connect_error():
     assert result["source_mode"] == "local_fixture"
     assert result["patient"]["id"] == "patient-demo-001"
     assert len(result) == 8
+
 
 def test_load_patient_case_falls_back_on_timeout():
     loader = FHIRCaseLoader(FIXTURE_DIR)
@@ -331,9 +323,7 @@ def test_load_patient_case_does_not_fall_back_on_auth_failure(status_code):
     def respond(request: httpx.Request) -> httpx.Response:
         return httpx.Response(status_code)
 
-    with FHIRClient(
-        "https://fhir.example.test", transport=httpx.MockTransport(respond)
-    ) as client:
+    with FHIRClient("https://fhir.example.test", transport=httpx.MockTransport(respond)) as client:
         with pytest.raises(FHIRHTTPError) as caught:
             loader.load_patient_case(client, "patient-demo-001", allow_local_fallback=True)
 
@@ -345,9 +335,7 @@ def test_load_patient_case_rejects_incomplete_search_with_one_match():
 
     def respond(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/Patient/patient-demo-001":
-            return httpx.Response(
-                200, json={"resourceType": "Patient", "id": "patient-demo-001"}
-            )
+            return httpx.Response(200, json={"resourceType": "Patient", "id": "patient-demo-001"})
 
         assert request.url.path == "/Condition"
         page = int(request.url.params.get("page", "1"))
@@ -362,9 +350,7 @@ def test_load_patient_case_rejects_incomplete_search_with_one_match():
             },
         )
 
-    with FHIRClient(
-        "https://fhir.example.test", transport=httpx.MockTransport(respond)
-    ) as client:
+    with FHIRClient("https://fhir.example.test", transport=httpx.MockTransport(respond)) as client:
         with pytest.raises(FHIRPaginationLimitError):
             loader.load_patient_case(client, "patient-demo-001", allow_local_fallback=True)
 

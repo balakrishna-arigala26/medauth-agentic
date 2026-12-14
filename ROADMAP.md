@@ -198,7 +198,7 @@ Keep the stack small. Versions and APIs can change, so check official documentat
 | Privacy demonstration | Microsoft Presidio, optional for the first MVP | PHI detectors are fallible; verify outputs manually in synthetic tests |
 | Tests | `pytest` | Unit and API tests |
 | Packaging | Docker | Add after the local workflow works |
-| CI | GitHub Actions | Add linting/tests as a stretch goal |
+| CI | GitHub Actions | Run Ruff and pytest on pull requests and pushes to main |
 | Cloud | AWS or Azure, choose one | Optional after local MVP; do not try to learn both simultaneously |
 
 ### Keep the design provider-neutral
@@ -555,7 +555,7 @@ Persist workflow checkpoints and verify that pending reviews survive a restart. 
 
 #### Day 19: Automated tests and developer experience
 
-Add tests for schemas, FHIR parsing, retrieval, workflow routing, citations, and API endpoints. Add formatting/linting if time permits. Create `.env.example` with placeholder variable names only.
+The [quality checks](README.md#day-19-quality-checks) cover schemas, FHIR parsing, retrieval, workflow routing, citations, API endpoints and SQLite recovery. GitHub Actions runs Ruff linting, formatting checks and pytest. Optional environment settings are listed in `.env.example`.
 
 #### Day 20: Docker and optional deployment
 
@@ -769,7 +769,7 @@ Update this section as we progress.
 - [x] Day 16 — End-to-end workflow
 - [x] Day 17 — FastAPI endpoints
 - [x] Day 18 — Audit trail and access-control design
-- [ ] Day 19 — Automated tests
+- [x] Day 19 — Automated tests
 - [ ] Day 20 — Docker / optional cloud deployment
 - [ ] Day 21 — README, demo, interview story
 
@@ -792,6 +792,7 @@ Update this section as we progress.
 | 12 Dec 2026 | Day 16 | Verified sufficient evidence, missing information, and invalid requests through the CLI. The ready case recorded a reviewer decision and preserved its original citations. Completed Phase 4. | — | Day 17 FastAPI endpoints. |
 | 13 Dec 2026 | Day 17 | Added four FastAPI routes and tested review, validation, failure handling and concurrent writes. | Single-worker, in-memory demo only. | Day 18 persistence, audit and access-control design. |
 | 14 Dec 2026 | Day 18 | Added SQLite checkpoints and metadata-only audit events. Tested recovery and rollback. | Access roles are documented only. | Day 19 automated testing and developer tooling. |
+| 14 Dec 2026 | Day 19 | Configured GitHub Actions and Ruff. Locally verified 135 tests in a clean environment and all three optional MiniLM tests separately. | Hosted run pending publication. | Day 20 Docker packaging. |
 
 ---
 

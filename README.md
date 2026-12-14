@@ -6,7 +6,7 @@ MedAuth-Agentic explores how healthcare domain knowledge, structured healthcare 
 
 The project is being developed incrementally using **synthetic healthcare data only**.
 
-> **Current status (14 December 2026)** — Day 18 is complete. The [local FastAPI demo](#run-the-day-17-api) supports submission, status checks and human review. SQLite saves [checkpoints and audit events](docs/workflow_audit.md). Day 19 focuses on testing and developer tooling. [Project roadmap](ROADMAP.md)
+> **Current status (14 December 2026)** — Day 19 checks are configured. The [local FastAPI demo](#run-the-day-17-api) supports submission, status checks and human review. SQLite saves [checkpoints and audit events](docs/workflow_audit.md). [Run the quality checks](#day-19-quality-checks). [Project roadmap](ROADMAP.md)
 
 ---
 
@@ -66,7 +66,7 @@ The project is being developed incrementally using **synthetic healthcare data o
 | **Phase 2** | FHIR resources, APIs, validation, SQL, and HL7 v2/X12 orientation | **Complete — Days 4–7** |
 | **Phase 3** | Retrieval-Augmented Generation (RAG) and retrieval evaluation | **Complete — Days 8–11** |
 | **Phase 4** | LangGraph workflow and human review | **Complete — Days 12–16** |
-| **Phase 5** | API, persistence, quality, and delivery | **In progress — Day 18 complete** |
+| **Phase 5** | API, persistence, quality, and delivery | **In progress — Day 19 checks configured** |
 
 
 ---
@@ -437,6 +437,36 @@ above is supported. Comments are optional and must contain non-whitespace text i
 | 500 | Workflow or server failure. A recorded failure is available from the status route with safe error codes. |
 
 Run the API tests with `uv run --locked python -m pytest -q tests/test_api.py`.
+
+---
+
+## Day 19 quality checks
+
+The [GitHub Actions workflow](.github/workflows/ci.yml) runs on pull requests,
+pushes to `main` and manual dispatch. It uses Python 3.12 and the committed
+`uv.lock`. Run the same checks locally from the repository root with uv installed.
+
+```bash
+uv sync --locked --inexact
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+HF_HUB_OFFLINE=1 MEDAUTH_TEST_LOCAL_MODEL=0 uv run --locked python -m pytest -q -rs
+```
+
+The local sync keeps optional packages already installed. CI starts with a fresh
+environment and uses `uv sync --locked`. Tests use synthetic fixtures, mocked FHIR
+responses and temporary SQLite databases. No API keys or running server are required.
+The suite includes regression tests for failed submission and review audit writes.
+
+Three optional tests use the local MiniLM model. After the Day 9 setup, run
+the full suite with the cached model using the following command.
+
+```bash
+HF_HUB_OFFLINE=1 MEDAUTH_TEST_LOCAL_MODEL=1 uv run --locked python -m pytest -q
+```
+
+See [.env.example](.env.example) for optional environment variables. Set them
+in the shell. To apply formatting locally, run `uv run --locked ruff format .`.
 
 ---
 

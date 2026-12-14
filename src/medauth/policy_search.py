@@ -5,7 +5,6 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-
 POLICY_FILES = (Path("knee_mri_policy.json"), Path("hearing_test_policy.json"))
 COMMON_WORDS = {"a", "an", "and", "for", "has", "is", "of", "or", "the", "to"}
 

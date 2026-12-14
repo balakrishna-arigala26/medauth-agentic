@@ -8,7 +8,6 @@ import httpx
 
 from .client import FHIRClient
 
-
 FHIR_RESOURCE_TYPES = {
     "patient": "Patient",
     "condition": "Condition",
@@ -71,10 +70,7 @@ class FHIRCaseLoader:
     ) -> dict[str, Any]:
         """Require exactly one resource for the synthetic case."""
         if len(resources) != 1:
-            raise ValueError(
-                f"Expected exactly one {resource_type} resource, "
-                f"found {len(resources)}"
-            )
+            raise ValueError(f"Expected exactly one {resource_type} resource, found {len(resources)}")
 
         return resources[0]
 
@@ -134,9 +130,7 @@ class FHIRCaseLoader:
             resource = resources.get(name)
 
             if resource is None:
-                raise ValueError(
-                    f"FHIR case is missing required resource: {name}"
-                )
+                raise ValueError(f"FHIR case is missing required resource: {name}")
 
             self._validate_resource(resource, expected_type)
 
@@ -160,9 +154,7 @@ class FHIRCaseLoader:
             raise ValueError("FHIR resource must be a JSON object")
 
         if resource.get("resourceType") != expected_resource_type:
-            raise ValueError(
-                f"Expected resourceType {expected_resource_type!r}"
-            )
+            raise ValueError(f"Expected resourceType {expected_resource_type!r}")
 
         resource_id = resource.get("id")
 
@@ -171,20 +163,13 @@ class FHIRCaseLoader:
 
     @staticmethod
     def _validate_unique_ids(resources: dict[str, Any]) -> None:
-        resource_ids = [
-            resource["id"]
-            for resource in resources.values()
-        ]
+        resource_ids = [resource["id"] for resource in resources.values()]
 
         if len(resource_ids) != len(set(resource_ids)):
             duplicates = sorted(
-                resource_id
-                for resource_id in set(resource_ids)
-                if resource_ids.count(resource_id) > 1
+                resource_id for resource_id in set(resource_ids) if resource_ids.count(resource_id) > 1
             )
-            raise ValueError(
-                f"FHIR case contains duplicate resource IDs: {duplicates}"
-            )
+            raise ValueError(f"FHIR case contains duplicate resource IDs: {duplicates}")
 
     @staticmethod
     def _validate_references(
@@ -192,10 +177,7 @@ class FHIRCaseLoader:
         *,
         expected_patient_id: str,
     ) -> None:
-        resource_ids = {
-            f"{resource['resourceType']}/{resource['id']}"
-            for resource in resources.values()
-        }
+        resource_ids = {f"{resource['resourceType']}/{resource['id']}" for resource in resources.values()}
 
         references = FHIRCaseLoader._collect_references(resources)
 
@@ -207,23 +189,19 @@ class FHIRCaseLoader:
         )
 
         if missing:
-            raise ValueError(
-                f"FHIR case contains references to missing resources: {missing}"
-            )
+            raise ValueError(f"FHIR case contains references to missing resources: {missing}")
 
         expected_patient_reference = f"Patient/{expected_patient_id}"
 
         wrong_patient_references = sorted(
             reference
             for reference in references
-            if reference.startswith("Patient/")
-            and reference != expected_patient_reference
+            if reference.startswith("Patient/") and reference != expected_patient_reference
         )
 
         if wrong_patient_references:
             raise ValueError(
-                "FHIR case contains references to a different patient: "
-                f"{wrong_patient_references}"
+                f"FHIR case contains references to a different patient: {wrong_patient_references}"
             )
 
     @staticmethod

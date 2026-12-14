@@ -48,9 +48,7 @@ def reviewed_case(request):
 def test_result_round_trips_the_existing_cited_evidence_review(reviewed_case):
     review, findings, passages = reviewed_case
     assert review.status != "NO_APPLICABLE_POLICY"
-    source_records = tuple(
-        dict.fromkeys(item.source for finding in findings for item in finding.evidence)
-    )
+    source_records = tuple(dict.fromkeys(item.source for finding in findings for item in finding.evidence))
     missing = tuple(finding.missing_information for finding in findings if finding.missing_information)
     result = WorkflowResult(
         request_id=review.case_id,

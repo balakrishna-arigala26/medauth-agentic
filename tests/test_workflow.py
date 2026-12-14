@@ -11,7 +11,6 @@ from medauth.policy_search import load_policy_chunks
 from medauth.workflow import nodes
 from medauth.workflow.graph import build_workflow
 
-
 REQUEST = {"request_id": "SYN-AUTH-001", "patient_reference": "Patient/patient-demo-001"}
 CONFIG = {"configurable": {"thread_id": "synthetic-review"}}
 
@@ -25,7 +24,11 @@ def test_missing_timing_produces_a_cited_draft_without_clinical_notes():
     graph = build_workflow()
     updates = list(graph.stream(REQUEST, config=CONFIG, stream_mode="updates"))
     assert [next(iter(update)) for update in updates] == [
-        "validate_request", "load_case", "retrieve_policy", "assess_evidence", "needs_more_information",
+        "validate_request",
+        "load_case",
+        "retrieve_policy",
+        "assess_evidence",
+        "needs_more_information",
         "__interrupt__",
     ]
     result = updates[-2]["needs_more_information"]["result"]
@@ -63,7 +66,11 @@ def test_documented_timing_produces_a_ready_draft_with_fhir_citation(fixture_dir
 
 @pytest.mark.parametrize(
     ("request_data", "request_id"),
-    [(dict(REQUEST, request_id="  "), None), ({}, None), (dict(REQUEST, patient_reference="bad"), "SYN-AUTH-001")],
+    [
+        (dict(REQUEST, request_id="  "), None),
+        ({}, None),
+        (dict(REQUEST, patient_reference="bad"), "SYN-AUTH-001"),
+    ],
 )
 def test_invalid_request_stops_before_loading(request_data, request_id):
     updates = list(build_workflow().stream(request_data, config=CONFIG, stream_mode="updates"))
@@ -115,14 +122,19 @@ def test_missing_or_unsupported_service_returns_a_draft_without_policy_findings(
     assert bool(result.missing_information) == (service is None)
 
 
-@pytest.mark.parametrize("decision", [
-    "APPROVE_DRAFT", "REQUEST_MORE_INFORMATION", "RETURN_FOR_CORRECTION",
-])
+@pytest.mark.parametrize(
+    "decision",
+    [
+        "APPROVE_DRAFT",
+        "REQUEST_MORE_INFORMATION",
+        "RETURN_FOR_CORRECTION",
+    ],
+)
 def test_review_pauses_and_resumes_with_recorded_decision_and_original_evidence(decision, fixture_dir):
     graph = build_workflow(fixture_dir=fixture_dir)
     paused = graph.invoke(REQUEST, config=CONFIG, version="v2")
     draft = paused.value["result"]
-    prompt, = paused.interrupts
+    (prompt,) = paused.interrupts
 
     assert draft.status == "AWAITING_REVIEW"
     assert draft.reviewer_decision is None
@@ -181,7 +193,9 @@ def test_resuming_one_review_leaves_the_other_thread_paused():
     assert other.values["result"].reviewer_decision is None
 
 
-@pytest.mark.parametrize("conflict", [{"onsetPeriod": {"start": "2026-08-01"}}, {"_onsetString": {"id": "other"}}])
+@pytest.mark.parametrize(
+    "conflict", [{"onsetPeriod": {"start": "2026-08-01"}}, {"_onsetString": {"id": "other"}}]
+)
 def test_conflicting_onset_fields_do_not_satisfy_symptom_timing(fixture_dir, conflict):
     path = fixture_dir / "condition.json"
     condition = json.loads(path.read_text())
@@ -253,8 +267,10 @@ def test_invalid_assessment_output_fails_before_the_review_checkpoint(fixture_di
     def invalid_output(*args):
         report = evaluate_review(*args)
         first, *remaining = report.findings
-        findings = tuple(remaining) if fault == "missing criterion" else (
-            replace(first, criterion_text="Unverified criterion text"), *remaining
+        findings = (
+            tuple(remaining)
+            if fault == "missing criterion"
+            else (replace(first, criterion_text="Unverified criterion text"), *remaining)
         )
         return replace(report, findings=findings)
 
