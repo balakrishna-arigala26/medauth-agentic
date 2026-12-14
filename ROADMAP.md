@@ -353,10 +353,10 @@ Use the daily plan for learning and these completion checks for project delivery
 
 | Milestone | Completion check | Status |
 |---|---|---|
-| 1. Validated case | Run the local knee MRI example, inspect source IDs and field paths, check the fixtures against R4, and run the SQLite practice queries. | Complete. Typed summary, base R4 fixture checks, SQLite exercise, and live local [FHIR smoke test](README.md#live-fhir-r4-smoke-test-results) verified. |
-| 2. Cited evidence review | Run a deterministic assessment using a mock MRI policy and an unrelated policy. Test sufficient, missing, and contradictory evidence. Compare keyword, dense, and hybrid retrieval on the same labeled questions. | Planned |
+| 1. Validated case | Run the local knee MRI example, inspect source IDs and field paths, check the fixtures against R4, and run the SQLite practice queries. | Complete. Typed summary, base R4 fixture checks, SQLite exercise, and live local [FHIR smoke test](docs/guide.md#live-fhir-r4-smoke-test-results) verified. |
+| 2. Cited evidence review | Run a deterministic assessment using a mock MRI policy and an unrelated policy. Test sufficient, missing, and contradictory evidence. Compare keyword, dense, and hybrid retrieval on the same labeled questions. | Complete locally |
 | 3. Human review | Pause for review in LangGraph, submit a review through FastAPI, and verify review state and audit metadata survive a restart. | Complete locally |
-| 4. Portfolio release | Run the test suite and demo from a clean setup. Document measured results and limits. Schedule Docker, hosted deployment, and the Presidio demo after the local workflow. | Planned |
+| 4. Portfolio release | Run the test suite and demo from a clean setup. Document measured results and limits. Docker is verified locally. Hosting and Presidio remain optional follow-ups. | Complete locally |
 
 ### Phase 1 — Healthcare domain foundations (Days 1–3)
 
@@ -427,11 +427,11 @@ Learn HTTP methods, status codes, query parameters, JSON, timeouts, retries, and
 
 Task: use Python `httpx` to retrieve sample resources from a test endpoint. If the endpoint is unavailable, use saved fixtures so learning can continue.
 
-The [live smoke test](README.md#live-fhir-r4-smoke-test-results) verified reads, patient-scoped searches, pagination, the incomplete-page error, and structured error handling against HAPI FHIR 8.8.0 running FHIR R4 `4.0.1` on localhost.
+The [live smoke test](docs/guide.md#live-fhir-r4-smoke-test-results) verified reads, patient-scoped searches, pagination, the incomplete-page error, and structured error handling against HAPI FHIR 8.8.0 running FHIR R4 `4.0.1` on localhost.
 
 #### Day 6: Data validation, normalization, and SQL basics
 
-The [local knee MRI demo](README.md#run-the-day-6-knee-mri-example) produces a typed summary with source IDs, field paths, and missing-evidence flags. All seven fixtures passed the base R4 JSON Schema check and the HL7 CLI with zero errors and remote terminology disabled. The [SQLite exercise](docs/sql_practice.sql) loads the same summary and returns one case with two missing-evidence flags. [Validation command and findings](README.md#validate-the-fixtures-against-fhir-r4)
+The [local knee MRI demo](docs/guide.md#run-the-day-6-knee-mri-example) produces a typed summary with source IDs, field paths, and missing-evidence flags. All seven fixtures passed the base R4 JSON Schema check and the HL7 CLI with zero errors and remote terminology disabled. The [SQLite exercise](docs/sql_practice.sql) loads the same summary and returns one case with two missing-evidence flags. [Validation command and findings](docs/guide.md#validate-the-fixtures-against-fhir-r4)
 
 Learn/practise:
 - Validate input JSON with appropriate models or schemas.
@@ -458,7 +458,7 @@ Milestone 1: a small Python program reads/validates synthetic FHIR data and retu
 
 #### Day 8: Build an evidence-review baseline
 
-Complete. The [local Day 8 demo](README.md#run-the-day-8-evidence-review) ranks criteria from two synthetic policies and applies three rules to the existing knee MRI case. It cites the policy and available FHIR evidence, flags missing symptom timing, and saves six labeled queries for later retrieval comparisons.
+Complete. The [local Day 8 demo](docs/guide.md#run-the-day-8-evidence-review) ranks criteria from two synthetic policies and applies three rules to the existing knee MRI case. It cites the policy and available FHIR evidence, flags missing symptom timing, and saves six labeled queries for later retrieval comparisons.
 
 Learn document ingestion, chunking, metadata, and source citations. Start by mapping the typed knee MRI case to explicit criteria and comparing evidence with a deterministic rule for each criterion.
 
@@ -466,7 +466,7 @@ Task: index a synthetic knee MRI policy and an unrelated synthetic policy. Retai
 
 #### Day 9: Vector search and retrieval tests
 
-Complete. The [local Day 9 demo](README.md#run-the-day-9-vector-search) uses MiniLM embeddings and cosine similarity, returns policy text and citations, and reports when no result reaches the cutoff. Keyword and vector search each passed all six shared synthetic queries.
+Complete. The [local Day 9 demo](docs/guide.md#run-the-day-9-vector-search) uses MiniLM embeddings and cosine similarity, returns policy text and citations, and reports when no result reaches the cutoff. Keyword and vector search each passed all six shared synthetic queries.
 
 Task:
 - Build vector retrieval.
@@ -476,13 +476,13 @@ Task:
 
 #### Day 10: BM25 keyword search and hybrid retrieval
 
-Complete. The [local Day 10 demo](README.md#run-the-day-10-bm25-and-hybrid-searches) runs BM25 independently and merges its ranked list with vector results using reciprocal rank fusion. All four retrieval methods passed the same six synthetic queries. Extra examples showed both single-method matches and a false positive for `Shoulder MRI`.
+Complete. The [local Day 10 demo](docs/guide.md#run-the-day-10-bm25-and-hybrid-searches) runs BM25 independently and merges its ranked list with vector results using reciprocal rank fusion. All four retrieval methods passed the same six synthetic queries. Extra examples showed both single-method matches and a false positive for `Shoulder MRI`.
 
 Learn why dense embeddings may miss exact codes and uncommon abbreviations. Implement keyword retrieval and combine results with vector retrieval. Add reciprocal rank fusion only after each retriever works independently.
 
 #### Day 11: Citations, abstention, and evaluation
 
-Complete. The [Day 11 demo and evaluation report](README.md#run-the-day-11-cited-policy-demo) compare all four methods on 13 labeled synthetic questions. The service check prevented all four methods from citing a policy for `Shoulder MRI`. The hybrid reply matched all 13 labels, and each method correctly abstained on the six questions that called for it.
+Complete. The [Day 11 demo and evaluation report](docs/guide.md#run-the-day-11-cited-policy-demo) compare all four methods on 13 labeled synthetic questions. The service check prevented all four methods from citing a policy for `Shoulder MRI`. The hybrid reply matched all 13 labels, and each method correctly abstained on the six questions that called for it.
 
 Create a small evaluation set with 8–15 questions and expected source documents/sections. Test:
 - Did retrieval find the relevant policy section?
@@ -496,13 +496,13 @@ Milestone 2: a repeatable healthcare-policy RAG pipeline with a small evaluation
 
 #### Day 12: Workflow state and schemas
 
-Complete. The typed state accepts partial node updates, and the Pydantic result validates evidence citations, draft recommendations, and structured errors. The checks load the existing synthetic knee MRI case and run a minimal LangGraph graph. [Day 12 verification](README.md#verify-the-day-12-workflow-schemas)
+Complete. The typed state accepts partial node updates, and the Pydantic result validates evidence citations, draft recommendations, and structured errors. The checks load the existing synthetic knee MRI case and run a minimal LangGraph graph. [Day 12 verification](docs/guide.md#verify-the-day-12-workflow-schemas)
 
 Define typed workflow state and Pydantic output schemas. Include request ID, source records, retrieved passages, criteria evaluation, missing information, current status, and errors. Keep sensitive/raw content out of state when it is not necessary.
 
 #### Day 13: Nodes and deterministic routing
 
-Complete. A single graph loads the synthetic FHIR case, retrieves the supported policy, evaluates the criteria, and returns a validated draft or structured failure. [Day 13 demo](README.md#run-the-day-13-synthetic-workflow)
+Complete. A single graph loads the synthetic FHIR case, retrieves the supported policy, evaluates the criteria, and returns a validated draft or structured failure. [Day 13 demo](docs/guide.md#run-the-day-13-synthetic-workflow)
 
 Implement simple nodes such as:
 1. Validate request
@@ -516,19 +516,19 @@ Use conditional routes for validation failure, insufficient evidence, retrieval 
 
 #### Day 14: Human-in-the-loop review
 
-Complete. The workflow pauses in `AWAITING_REVIEW` and records the reviewer’s action and optional comment when the same thread resumes. Checkpoints for the local demo are held in memory. [Day 14 demo](README.md#run-the-day-14-human-review-checkpoint)
+Complete. The workflow pauses in `AWAITING_REVIEW` and records the reviewer’s action and optional comment when the same thread resumes. The CLI keeps checkpoints in memory. The API persists them in SQLite. [Day 14 demo](docs/guide.md#run-the-day-14-human-review-checkpoint)
 
 Add a checkpoint and a clear review state. The workflow should pause for a reviewer to approve the draft, request more information, or return it for correction. Use the supported checkpointing/interrupt pattern for the LangGraph version installed; verify current API usage against official documentation.
 
 #### Day 15: Error handling and safety tests
 
-Complete. Conflicting onset fields require clarification. The evaluator checks policy scope and version, and a ready draft must cover every retrieved criterion. The tests exercise retrieval failures, invalid draft output, and simulated MiniLM errors. [Day 15 verification](README.md#verify-the-day-15-failure-paths)
+Complete. Conflicting onset fields require clarification. The evaluator checks policy scope and version, and a ready draft must cover every retrieved criterion. The tests exercise retrieval failures, invalid draft output, and simulated MiniLM errors. [Day 15 verification](docs/guide.md#verify-the-day-15-failure-paths)
 
 Test missing data, contradictory synthetic evidence, irrelevant retrieved policy, model errors, and invalid structured output. The workflow should not silently convert uncertainty into certainty.
 
 #### Day 16: End-to-end workflow
 
-Complete. The three CLI scenarios verified the cited ready draft and resumed review, the cited missing-information draft, and structured failure before review. [Day 16 verification](README.md#run-the-day-16-end-to-end-checks)
+Complete. The three CLI scenarios verified the cited ready draft and resumed review, the cited missing-information draft, and structured failure before review. [Day 16 verification](docs/guide.md#run-the-day-16-end-to-end-checks)
 
 Connect FHIR/data loading, retrieval, evaluation, citations, and review checkpoint. Run at least three synthetic cases: one with sufficient evidence, one with missing evidence, and one with a retrieval or validation failure.
 
@@ -538,7 +538,7 @@ Milestone 3: a working, controlled workflow that prepares recommendations for hu
 
 #### Day 17: FastAPI endpoints
 
-Complete. [Run the local API](README.md#run-the-day-17-api) with these routes.
+Complete. [Run the local API](docs/guide.md#run-the-day-17-api) with these routes.
 
 - `POST /prior-auth/submit`
 - `GET /prior-auth/{request_id}/status`
@@ -555,7 +555,7 @@ Persist workflow checkpoints and verify that pending reviews survive a restart. 
 
 #### Day 19: Automated tests and developer experience
 
-The [quality checks](README.md#day-19-quality-checks) cover schemas, FHIR parsing, retrieval, workflow routing, citations, API endpoints and SQLite recovery. GitHub Actions runs Ruff linting, formatting checks and pytest. Optional environment settings are listed in `.env.example`.
+The [quality checks](docs/guide.md#day-19-quality-checks) cover schemas, FHIR parsing, retrieval, workflow routing, citations, API endpoints and SQLite recovery. GitHub Actions runs Ruff linting, formatting checks and pytest. Optional environment settings are listed in `.env.example`.
 
 #### Day 20: Docker and optional deployment
 
@@ -564,6 +564,8 @@ First ensure the project runs locally. Then add Docker packaging. If time and cl
 Never deploy real PHI as part of this portfolio project. Do not put credentials in source control.
 
 #### Day 21: README, demo, and interview story
+
+[Project overview](README.md) · [Demo and interview notes](docs/demo.md) · [Recorded example](docs/review_example.json)
 
 Create:
 - Architecture diagram
@@ -614,26 +616,26 @@ Do not use these scenarios to assert real clinical necessity. The point is to te
 
 ### Technical
 
-- [ ] Project runs from a clean setup using documented commands.
-- [ ] Synthetic FHIR resources are parsed and validated.
-- [ ] RAG returns relevant policy passages with source metadata.
+- [x] Project runs from a clean setup using documented commands.
+- [x] Synthetic FHIR resources are parsed and validated.
+- [x] RAG returns relevant policy passages with source metadata.
 - [ ] Exact terms/codes and natural-language queries are tested.
-- [ ] Structured outputs are validated.
-- [ ] Missing evidence is reported without fabrication.
-- [ ] Human-review flow works.
-- [ ] API and workflow tests pass.
-- [ ] Error cases have predictable behavior.
+- [x] Structured outputs are validated.
+- [x] Missing evidence is reported without fabrication.
+- [x] Human-review flow works.
+- [x] API and workflow tests pass.
+- [x] Error cases have predictable behavior.
 - [x] Docker works locally.
 
 ### Portfolio
 
-- [ ] README explains the business problem and architecture.
-- [ ] Diagram shows data flow and human-review point.
-- [ ] Demo uses only synthetic data.
-- [ ] Evaluation method and results are included.
-- [ ] Limitations and privacy boundaries are stated.
-- [ ] Resume bullets match what was actually built.
-- [ ] A short interview explanation covers the problem, design decisions, trade-offs, testing, and next steps.
+- [x] README explains the business problem and architecture.
+- [x] Diagram shows data flow and human-review point.
+- [x] Demo uses only synthetic data.
+- [x] Evaluation method and results are included.
+- [x] Limitations and privacy boundaries are stated.
+- [x] Resume bullets match what was actually built.
+- [x] A short interview explanation covers the problem, design decisions, trade-offs, testing, and next steps.
 
 ---
 
@@ -662,16 +664,16 @@ Do not memorize an interview script without understanding the implementation. Be
 
 By the end, aim to have the following evidence in the GitHub repository. These are deliverables, not claims to place on a resume until completed:
 
-- [ ] A clean README with setup/run/test instructions and a problem statement.
-- [ ] An architecture diagram with the human-review checkpoint clearly marked.
-- [ ] Synthetic FHIR examples plus a small integration/validation demonstration.
-- [ ] At least two synthetic policy documents and a fixed retrieval evaluation set.
-- [ ] Measured retrieval results with the evaluation method explained; no invented accuracy numbers.
-- [ ] A LangGraph workflow that returns structured states and routes insufficient evidence to review.
+- [x] A clean README with setup/run/test instructions and a problem statement.
+- [x] An architecture diagram with the human-review checkpoint clearly marked.
+- [x] Synthetic FHIR examples plus a small integration/validation demonstration.
+- [x] At least two synthetic policy documents and a fixed retrieval evaluation set.
+- [x] Measured retrieval results with the evaluation method explained; no invented accuracy numbers.
+- [x] A LangGraph workflow that returns structured states and routes insufficient evidence to review.
 - [x] A small SQLite database with case/status/reviewer/audit metadata and example SQL queries.
 - [x] FastAPI endpoints and tests for both success and expected failure paths.
 - [ ] Privacy notes that clearly distinguish a redaction demo from formal legal/security compliance.
-- [ ] A 3–5 minute demo script and a short list of design trade-offs.
+- [x] A 3–5 minute demo script and a short list of design trade-offs.
 
 Only describe capabilities in your resume after you have implemented and validated them. For example, say “built a prototype that…” rather than “deployed a HIPAA-compliant production system” unless that stronger claim is actually and formally justified.
 
@@ -748,7 +750,7 @@ Update this section as we progress.
 - [x] Phase 2 — FHIR and APIs
 - [x] Phase 3 — RAG and retrieval evaluation
 - [x] Phase 4 — LangGraph workflow
-- [ ] Phase 5 — API, quality, and delivery
+- [x] Phase 5 — API, quality, and delivery
 
 ### Daily checklist
 - [x] Day 1 — EHR/EMR and healthcare participants
@@ -771,7 +773,7 @@ Update this section as we progress.
 - [x] Day 18 — Audit trail and access-control design
 - [x] Day 19 — Automated tests
 - [x] Day 20 — Local Docker packaging (optional cloud deployment deferred)
-- [ ] Day 21 — README, demo, interview story
+- [x] Day 21 — README, demo, interview story
 
 ### Session notes
 
@@ -793,7 +795,8 @@ Update this section as we progress.
 | 13 Dec 2026 | Day 17 | Added four FastAPI routes and tested review, validation, failure handling and concurrent writes. | Single-worker, in-memory demo only. | Day 18 persistence, audit and access-control design. |
 | 14 Dec 2026 | Day 18 | Added SQLite checkpoints and metadata-only audit events. Tested recovery and rollback. | Access roles are documented only. | Day 19 automated testing and developer tooling. |
 | 14 Dec 2026 | Day 19 | Configured GitHub Actions and Ruff. Locally verified 135 tests in a clean environment and all three optional MiniLM tests separately. | [GitHub Actions passed](https://github.com/balakrishna-arigala26/medauth-agentic/actions/runs/49254945079). | Day 20 Docker packaging. |
-| 14 Dec 2026 | Day 20 | Verified the [local Compose demo](README.md#day-20-local-docker-demo) and preserved pending and completed reviews across two container replacements. | Local synthetic demo only. | Day 21 documentation and demo. |
+| 14 Dec 2026 | Day 20 | Verified the [local Compose demo](docs/guide.md#day-20-local-docker-demo) and preserved pending and completed reviews across two container replacements. | Local synthetic demo only. | Day 21 documentation and demo. |
+| 14 Dec 2026 | Day 21 | Prepared the README, architecture diagram, isolated API replay, sample JSON and interview notes. | Synthetic results only. | Broaden the evaluation set and design authenticated access. |
 
 ---
 

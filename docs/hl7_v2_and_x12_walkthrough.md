@@ -1,6 +1,6 @@
 # Day 7 · HL7 v2 and X12 in the knee MRI case
 
-This exercise follows the runnable synthetic case `SYN-AUTH-001` from an outpatient registration to the insurance transactions that might follow. Use the event message to find the patient and visit identifiers, then match each insurance question to an X12 transaction. [Knee MRI demo](../README.md#run-the-day-6-knee-mri-example)
+This exercise follows the runnable synthetic case `SYN-AUTH-001` from an outpatient registration to the insurance transactions that might follow. Use the event message to find the patient and visit identifiers, then match each insurance question to an X12 transaction. [Knee MRI demo](guide.md#run-the-day-6-knee-mri-example)
 
 ## Read an HL7 v2.5.1 registration message
 

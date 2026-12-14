@@ -1,6 +1,6 @@
 # Day 18 · Local workflow recovery and access design
 
-Start the [API](../README.md#run-the-day-17-api) from the repository root.
+Start the [API](guide.md#run-the-day-17-api) from the repository root.
 The default database is `data/medauth.sqlite3`. Set `MEDAUTH_DB_PATH` before startup
 to choose a different file. Use one worker and a trusted local directory.
 Keep the database and its SQLite sidecars out of Git.

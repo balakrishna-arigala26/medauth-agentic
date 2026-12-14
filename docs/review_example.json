@@ -1,0 +1,247 @@
+{
+  "submission": {
+    "request_id": "SYN-DEMO-001",
+    "patient_reference": "Patient/patient-demo-001"
+  },
+  "draft": {
+    "request_id": "SYN-DEMO-001",
+    "status": "AWAITING_REVIEW",
+    "source_records": [
+      {
+        "resource": "ServiceRequest/service-request-demo-001",
+        "field_path": "code.text"
+      },
+      {
+        "resource": "Condition/condition-demo-001",
+        "field_path": "code.text"
+      },
+      {
+        "resource": "ServiceRequest/service-request-demo-001",
+        "field_path": "reasonReference[0].reference"
+      }
+    ],
+    "retrieved_passages": [
+      {
+        "citation": {
+          "policy_id": "synthetic-knee-mri",
+          "version": "1",
+          "section": "Symptoms",
+          "criterion_id": "symptom-timing"
+        },
+        "service": "Knee MRI",
+        "text": "The case documents when the knee symptoms started or how long they have lasted."
+      },
+      {
+        "citation": {
+          "policy_id": "synthetic-knee-mri",
+          "version": "1",
+          "section": "Clinical reason",
+          "criterion_id": "clinical-reason"
+        },
+        "service": "Knee MRI",
+        "text": "The case documents a diagnosis or clinical reason linked to the request."
+      },
+      {
+        "citation": {
+          "policy_id": "synthetic-knee-mri",
+          "version": "1",
+          "section": "Requested service",
+          "criterion_id": "requested-service"
+        },
+        "service": "Knee MRI",
+        "text": "The case documents which imaging service was requested."
+      }
+    ],
+    "findings": [
+      {
+        "policy": {
+          "policy_id": "synthetic-knee-mri",
+          "version": "1",
+          "section": "Symptoms",
+          "criterion_id": "symptom-timing"
+        },
+        "criterion_text": "The case documents when the knee symptoms started or how long they have lasted.",
+        "status": "INSUFFICIENT_EVIDENCE",
+        "evidence": [],
+        "missing_information": "Provide documentation of when the knee symptoms started or how long they lasted."
+      },
+      {
+        "policy": {
+          "policy_id": "synthetic-knee-mri",
+          "version": "1",
+          "section": "Clinical reason",
+          "criterion_id": "clinical-reason"
+        },
+        "criterion_text": "The case documents a diagnosis or clinical reason linked to the request.",
+        "status": "MET",
+        "evidence": [
+          {
+            "value": "Synthetic example: knee pain",
+            "source": {
+              "resource": "Condition/condition-demo-001",
+              "field_path": "code.text"
+            }
+          },
+          {
+            "value": "Condition/condition-demo-001",
+            "source": {
+              "resource": "ServiceRequest/service-request-demo-001",
+              "field_path": "reasonReference[0].reference"
+            }
+          }
+        ],
+        "missing_information": null
+      },
+      {
+        "policy": {
+          "policy_id": "synthetic-knee-mri",
+          "version": "1",
+          "section": "Requested service",
+          "criterion_id": "requested-service"
+        },
+        "criterion_text": "The case documents which imaging service was requested.",
+        "status": "MET",
+        "evidence": [
+          {
+            "value": "Knee MRI",
+            "source": {
+              "resource": "ServiceRequest/service-request-demo-001",
+              "field_path": "code.text"
+            }
+          }
+        ],
+        "missing_information": null
+      }
+    ],
+    "missing_information": [
+      "Provide documentation of when the knee symptoms started or how long they lasted."
+    ],
+    "recommendation": "NEEDS_MORE_INFORMATION",
+    "errors": [],
+    "reviewer_decision": null
+  },
+  "review": {
+    "decision": "REQUEST_MORE_INFORMATION",
+    "comment": "Please document symptom onset."
+  },
+  "completed": {
+    "request_id": "SYN-DEMO-001",
+    "status": "COMPLETED",
+    "source_records": [
+      {
+        "resource": "ServiceRequest/service-request-demo-001",
+        "field_path": "code.text"
+      },
+      {
+        "resource": "Condition/condition-demo-001",
+        "field_path": "code.text"
+      },
+      {
+        "resource": "ServiceRequest/service-request-demo-001",
+        "field_path": "reasonReference[0].reference"
+      }
+    ],
+    "retrieved_passages": [
+      {
+        "citation": {
+          "policy_id": "synthetic-knee-mri",
+          "version": "1",
+          "section": "Symptoms",
+          "criterion_id": "symptom-timing"
+        },
+        "service": "Knee MRI",
+        "text": "The case documents when the knee symptoms started or how long they have lasted."
+      },
+      {
+        "citation": {
+          "policy_id": "synthetic-knee-mri",
+          "version": "1",
+          "section": "Clinical reason",
+          "criterion_id": "clinical-reason"
+        },
+        "service": "Knee MRI",
+        "text": "The case documents a diagnosis or clinical reason linked to the request."
+      },
+      {
+        "citation": {
+          "policy_id": "synthetic-knee-mri",
+          "version": "1",
+          "section": "Requested service",
+          "criterion_id": "requested-service"
+        },
+        "service": "Knee MRI",
+        "text": "The case documents which imaging service was requested."
+      }
+    ],
+    "findings": [
+      {
+        "policy": {
+          "policy_id": "synthetic-knee-mri",
+          "version": "1",
+          "section": "Symptoms",
+          "criterion_id": "symptom-timing"
+        },
+        "criterion_text": "The case documents when the knee symptoms started or how long they have lasted.",
+        "status": "INSUFFICIENT_EVIDENCE",
+        "evidence": [],
+        "missing_information": "Provide documentation of when the knee symptoms started or how long they lasted."
+      },
+      {
+        "policy": {
+          "policy_id": "synthetic-knee-mri",
+          "version": "1",
+          "section": "Clinical reason",
+          "criterion_id": "clinical-reason"
+        },
+        "criterion_text": "The case documents a diagnosis or clinical reason linked to the request.",
+        "status": "MET",
+        "evidence": [
+          {
+            "value": "Synthetic example: knee pain",
+            "source": {
+              "resource": "Condition/condition-demo-001",
+              "field_path": "code.text"
+            }
+          },
+          {
+            "value": "Condition/condition-demo-001",
+            "source": {
+              "resource": "ServiceRequest/service-request-demo-001",
+              "field_path": "reasonReference[0].reference"
+            }
+          }
+        ],
+        "missing_information": null
+      },
+      {
+        "policy": {
+          "policy_id": "synthetic-knee-mri",
+          "version": "1",
+          "section": "Requested service",
+          "criterion_id": "requested-service"
+        },
+        "criterion_text": "The case documents which imaging service was requested.",
+        "status": "MET",
+        "evidence": [
+          {
+            "value": "Knee MRI",
+            "source": {
+              "resource": "ServiceRequest/service-request-demo-001",
+              "field_path": "code.text"
+            }
+          }
+        ],
+        "missing_information": null
+      }
+    ],
+    "missing_information": [
+      "Provide documentation of when the knee symptoms started or how long they lasted."
+    ],
+    "recommendation": "NEEDS_MORE_INFORMATION",
+    "errors": [],
+    "reviewer_decision": {
+      "decision": "REQUEST_MORE_INFORMATION",
+      "comment": "Please document symptom onset."
+    }
+  }
+}
