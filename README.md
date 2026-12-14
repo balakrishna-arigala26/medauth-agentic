@@ -6,7 +6,7 @@ MedAuth-Agentic explores how healthcare domain knowledge, structured healthcare 
 
 The project is being developed incrementally using **synthetic healthcare data only**.
 
-> **Current status (14 December 2026)** — Day 19 checks are configured. The [local FastAPI demo](#run-the-day-17-api) supports submission, status checks and human review. SQLite saves [checkpoints and audit events](docs/workflow_audit.md). [Run the quality checks](#day-19-quality-checks). [Project roadmap](ROADMAP.md)
+> **Current status (14 December 2026)** — [Day 20 Docker packaging](#day-20-local-docker-demo) passed local recovery tests. The [local FastAPI demo](#run-the-day-17-api) supports submission, status checks and human review. SQLite saves [checkpoints and audit events](docs/workflow_audit.md). [Run the quality checks](#day-19-quality-checks). [Project roadmap](ROADMAP.md)
 
 ---
 
@@ -66,7 +66,7 @@ The project is being developed incrementally using **synthetic healthcare data o
 | **Phase 2** | FHIR resources, APIs, validation, SQL, and HL7 v2/X12 orientation | **Complete — Days 4–7** |
 | **Phase 3** | Retrieval-Augmented Generation (RAG) and retrieval evaluation | **Complete — Days 8–11** |
 | **Phase 4** | LangGraph workflow and human review | **Complete — Days 12–16** |
-| **Phase 5** | API, persistence, quality, and delivery | **In progress — Day 19 checks configured** |
+| **Phase 5** | API, persistence, quality, and delivery | **In progress — Day 20 complete locally** |
 
 
 ---
@@ -467,6 +467,42 @@ HF_HUB_OFFLINE=1 MEDAUTH_TEST_LOCAL_MODEL=1 uv run --locked python -m pytest -q
 
 See [.env.example](.env.example) for optional environment variables. Set them
 in the shell. To apply formatting locally, run `uv run --locked ruff format .`.
+
+---
+
+## Day 20 local Docker demo
+
+Run these commands from the repository root with Docker Engine and Compose available.
+
+```bash
+docker compose up --build --wait
+docker compose ps
+curl -fsS http://127.0.0.1:8000/health
+```
+
+Open [Swagger UI](http://127.0.0.1:8000/docs) or follow the
+[submission and review example](#run-the-day-17-api). If port 8000 is busy,
+set `MEDAUTH_PORT=8080` in your shell and use port 8080 in the URLs.
+
+The Compose service binds only to localhost. It runs one non-root Uvicorn
+worker with a read-only root filesystem. The named `workflow` volume holds
+`/var/lib/medauth/medauth.sqlite3` separately from the host Python demo.
+Use `docker compose down` to stop the service and retain reviews.
+Removing the volume erases those requests. Use synthetic data only.
+The API has no authentication. Keep it local.
+
+The runtime image includes the locked API dependencies, synthetic FHIR
+fixtures and two policies. The optional MiniLM experiments run outside this image.
+To test recovery automatically with Python 3.12 and Docker, run the following.
+
+```bash
+python3 scripts/smoke_docker.py
+```
+
+The script builds an isolated Compose project, checks the health endpoint and
+runtime user, and recreates the container twice. It compares the pending draft
+and completed review across replacements, then removes its temporary project
+and volume. It uses an automatically assigned loopback port.
 
 ---
 

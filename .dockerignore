@@ -1,0 +1,13 @@
+**
+!pyproject.toml
+!uv.lock
+!src/medauth/**/*.py
+!knee_mri_policy.json
+!hearing_test_policy.json
+!data/synthetic_fhir/patient.json
+!data/synthetic_fhir/condition.json
+!data/synthetic_fhir/observation.json
+!data/synthetic_fhir/medication_request.json
+!data/synthetic_fhir/encounter.json
+!data/synthetic_fhir/service_request.json
+!data/synthetic_fhir/document_reference.json

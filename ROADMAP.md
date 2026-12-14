@@ -197,7 +197,7 @@ Keep the stack small. Versions and APIs can change, so check official documentat
 | Agent workflow | LangGraph | Explicit state and controlled transitions |
 | Privacy demonstration | Microsoft Presidio, optional for the first MVP | PHI detectors are fallible; verify outputs manually in synthetic tests |
 | Tests | `pytest` | Unit and API tests |
-| Packaging | Docker | Add after the local workflow works |
+| Packaging | Docker | Local Compose demo with SQLite volume |
 | CI | GitHub Actions | Run Ruff and pytest on pull requests and pushes to main |
 | Cloud | AWS or Azure, choose one | Optional after local MVP; do not try to learn both simultaneously |
 
@@ -623,7 +623,7 @@ Do not use these scenarios to assert real clinical necessity. The point is to te
 - [ ] Human-review flow works.
 - [ ] API and workflow tests pass.
 - [ ] Error cases have predictable behavior.
-- [ ] Docker works, if included.
+- [x] Docker works locally.
 
 ### Portfolio
 
@@ -770,7 +770,7 @@ Update this section as we progress.
 - [x] Day 17 — FastAPI endpoints
 - [x] Day 18 — Audit trail and access-control design
 - [x] Day 19 — Automated tests
-- [ ] Day 20 — Docker / optional cloud deployment
+- [x] Day 20 — Local Docker packaging (optional cloud deployment deferred)
 - [ ] Day 21 — README, demo, interview story
 
 ### Session notes
@@ -792,7 +792,8 @@ Update this section as we progress.
 | 12 Dec 2026 | Day 16 | Verified sufficient evidence, missing information, and invalid requests through the CLI. The ready case recorded a reviewer decision and preserved its original citations. Completed Phase 4. | — | Day 17 FastAPI endpoints. |
 | 13 Dec 2026 | Day 17 | Added four FastAPI routes and tested review, validation, failure handling and concurrent writes. | Single-worker, in-memory demo only. | Day 18 persistence, audit and access-control design. |
 | 14 Dec 2026 | Day 18 | Added SQLite checkpoints and metadata-only audit events. Tested recovery and rollback. | Access roles are documented only. | Day 19 automated testing and developer tooling. |
-| 14 Dec 2026 | Day 19 | Configured GitHub Actions and Ruff. Locally verified 135 tests in a clean environment and all three optional MiniLM tests separately. | Hosted run pending publication. | Day 20 Docker packaging. |
+| 14 Dec 2026 | Day 19 | Configured GitHub Actions and Ruff. Locally verified 135 tests in a clean environment and all three optional MiniLM tests separately. | [GitHub Actions passed](https://github.com/balakrishna-arigala26/medauth-agentic/actions/runs/49254945079). | Day 20 Docker packaging. |
+| 14 Dec 2026 | Day 20 | Verified the [local Compose demo](README.md#day-20-local-docker-demo) and preserved pending and completed reviews across two container replacements. | Local synthetic demo only. | Day 21 documentation and demo. |
 
 ---
 
