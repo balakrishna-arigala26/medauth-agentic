@@ -386,14 +386,14 @@ pushes to `main` and manual dispatch. It uses Python 3.12 and the committed
 `uv.lock`. Run the same checks locally from the repository root with uv installed.
 
 ```bash
-uv sync --locked --inexact
+uv sync --locked --extra dashboard --inexact
 uv run --locked ruff check .
 uv run --locked ruff format --check .
-HF_HUB_OFFLINE=1 MEDAUTH_TEST_LOCAL_MODEL=0 uv run --locked python -m pytest -q -rs
+HF_HUB_OFFLINE=1 MEDAUTH_TEST_LOCAL_MODEL=0 uv run --locked --extra dashboard python -m pytest -q -rs
 ```
 
 The local sync keeps optional packages already installed. CI starts with a fresh
-environment and uses `uv sync --locked`. Tests use synthetic fixtures, mocked FHIR
+environment and uses `uv sync --locked --extra dashboard`. Tests use synthetic fixtures, mocked FHIR
 responses and temporary SQLite databases. No API keys or running server are required.
 The suite includes regression tests for failed submission and review audit writes.
 

@@ -8,6 +8,14 @@ MedAuth-Agentic compares seven synthetic FHIR R4 resources with a fictional poli
 
 [Four-minute demo](docs/demo.md) · [API example](docs/review_example.json) · [Developer guide](docs/guide.md) · [GitHub Actions](https://github.com/balakrishna-arigala26/medauth-agentic/actions/workflows/ci.yml)
 
+## Explore the Streamlit dashboard
+
+Compare missing, documented and conflicting onset dates. Expand the JSON to see the policy and FHIR references, then simulate a review. Each browser session uses a separate in-memory LangGraph checkpoint. Switching scenarios resets the case. The dashboard accepts no uploads and runs independently of the local API database.
+
+```bash
+uv run --locked --extra dashboard streamlit run dashboard/app.py
+```
+
 ## Try the case
 
 From the repository root with [uv](https://docs.astral.sh/uv/) and Python 3.12, run the following command.
@@ -98,7 +106,7 @@ The [LangGraph workflow](src/medauth/workflow/graph.py) routes cases through a k
 ```bash
 uv run --locked ruff check .
 uv run --locked ruff format --check .
-uv run --locked python -m pytest -q -rs
+uv run --locked --extra dashboard python -m pytest -q -rs
 ```
 
 ### Separate retrieval experiment
