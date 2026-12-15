@@ -132,7 +132,8 @@ case = st.segmented_control(
 if st.session_state.get("case") != case:
     st.session_state.graph, st.session_state.result = start(case)
     st.session_state.case = case
-    st.session_state.pop("choice", None)
+    st.session_state.round_id = st.session_state.get("round_id", 0) + 1
+review_key = f"{case}-{st.session_state.round_id}"
 result = st.session_state.result
 if result.status == "FAILED":
     st.error("The synthetic case could not be loaded.")
@@ -195,12 +196,17 @@ with right:
             else:
                 st.success("All three items are documented. The draft is ready for review.")
             suggested = SUGGESTIONS[case]
-            options = [suggested, *(a for a in ACTIONS if a != suggested)]
-            choice = st.radio("Choose a simulated action", options, key="choice")
+            options = list(ACTIONS)
+            choice = st.radio(
+                "Choose a simulated action",
+                options,
+                index=options.index(suggested),
+                key=f"choice-{review_key}",
+            )
             st.caption(NEXT_STEPS[choice])
             if choice == "Approve draft" and result.missing_information:
                 st.warning("Approving the draft still leaves the timing question unresolved.")
-            if st.button("Record review", type="primary", width="stretch"):
+            if st.button("Record review", type="primary", width="stretch", key=f"record-{review_key}"):
                 output = st.session_state.graph.invoke(
                     Command(resume={"decision": ACTIONS[choice]}), config=CONFIG, version="v2"
                 )

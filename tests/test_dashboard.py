@@ -46,3 +46,20 @@ def test_visitor_guidance_and_conflicting_dates():
     assert app.session_state.result.reviewer_decision.decision == "RETURN_FOR_CORRECTION"
     assert any("correct any errors" in m.value for m in app.markdown)
     assert not app.radio
+
+
+def test_switching_unsubmitted_cases_starts_a_fresh_review():
+    app = AppTest.from_file("../dashboard/app.py", default_timeout=30).run()
+    first_key = app.radio[0].key
+    app.segmented_control[0].set_value("Documented onset").run()
+    assert app.radio[0].value == "Approve draft"
+    app.segmented_control[0].set_value("Conflicting dates").run()
+    assert app.radio[0].key != first_key
+    assert app.radio[0].value == "Return for correction"
+    app.button[0].click().run()
+    assert app.session_state.result.reviewer_decision.decision == "RETURN_FOR_CORRECTION"
+    app.button[0].click().run()
+    app.radio[0].set_value("Request more information").run()
+    app.button[0].click().run()
+    assert app.session_state.result.reviewer_decision.decision == "REQUEST_MORE_INFORMATION"
+    assert not app.exception
