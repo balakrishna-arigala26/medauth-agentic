@@ -25,3 +25,24 @@ def test_session_review_and_switching_cases():
     assert app.session_state.result.reviewer_decision is None
     assert "Reconcile" in app.session_state.result.missing_information[0]
     assert not app.exception
+
+
+def test_visitor_guidance_and_conflicting_dates():
+    app = AppTest.from_file("../dashboard/app.py", default_timeout=30).run()
+    assert app.expander[0].label == "How to use this demo"
+    assert app.expander[-1].label.startswith("Technical details")
+    assert "no start date" in " ".join(m.value for m in app.markdown)
+    app.radio[0].set_value("Approve draft").run()
+    assert any("unresolved" in warning.value for warning in app.warning)
+    app.segmented_control[0].set_value("Documented onset").run()
+    assert any("15 Sep 2026" in m.value for m in app.markdown)
+    app.segmented_control[0].set_value("Conflicting dates").run()
+    assert any("15 Sep 2026" in m.value and "01 Aug 2026" in m.value for m in app.markdown)
+    assert app.radio[0].value == "Return for correction"
+    before = app.session_state.result.findings
+    app.button[0].click().run()
+    assert not app.exception
+    assert app.session_state.result.findings == before
+    assert app.session_state.result.reviewer_decision.decision == "RETURN_FOR_CORRECTION"
+    assert any("correct any errors" in m.value for m in app.markdown)
+    assert not app.radio
